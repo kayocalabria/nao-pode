@@ -1,6 +1,7 @@
 import { TEMAS, TEMPO, METAS, normal, lerCartas, montarBaralho, placar, terminou } from './jogo.js';
 import { sala, configurar, abrir, fechar, publicar } from './sala.js';
 import { qr } from './qr.js';
+import { reta, FINAL } from './alerta.js';
 
 const $ = (id) => document.getElementById(id);
 const calmo = matchMedia('(prefers-reduced-motion: reduce)');
@@ -155,8 +156,8 @@ $('som').onchange = (e) => { config.som = e.target.checked; pintarConfig(); };
 $('form').onsubmit = (e) => { e.preventDefault(); if (config.temas.length) novaPartida(); };
 
 // ---------- Partida ----------
-let rodada = null; // { time, cartas: [{ resposta, proibidas, res, lider }] }
-let numero = 0; // muda a cada carta mostrada: um toque atrasado do líder não vale para a carta seguinte
+let rodada = null; // { time, cartas: [{ resposta, proibidas, res, juiz }] }
+let numero = 0; // muda a cada carta mostrada: um toque atrasado do juiz não vale para a carta seguinte
 let atual, restante, marca, quadro, ultimoToque = 0;
 
 async function novaPartida() {
@@ -219,7 +220,7 @@ function correr() {
   const passo = (agora) => {
     restante -= agora - marca; marca = agora;
     const s = Math.max(0, Math.ceil(restante / 1000));
-    if (s !== segundo && s <= 10 && s > 0) sons.tique();
+    if (s !== segundo && s <= FINAL && s > 0) sons.tique();
     segundo = s;
     pintarRelogio(s);
     if (restante <= 0) return acabou();
@@ -231,7 +232,8 @@ function correr() {
 function pintarRelogio(s) {
   if ($('segundos').textContent !== String(s)) $('segundos').textContent = s;
   $('anel').style.strokeDashoffset = 1 - Math.max(0, restante) / (partida.tempo * 1000);
-  $('segundos').parentElement.classList.toggle('acabando', s <= 10);
+  $('segundos').parentElement.classList.toggle('acabando', s <= FINAL);
+  reta(s, vibrar);
 }
 
 // A carta antiga sai por cima da nova, sem travar os botões.
@@ -255,11 +257,11 @@ function despedir(res) {
   velha.animate(quadros, { duration: 280, delay: res === 'naopode' ? 620 : 0, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' })
     .finished.then(() => velha.remove(), () => {});
 }
-function responder(res, lider = false) {
+function responder(res, juiz = false) {
   const agora = performance.now();
-  if (!rodada || document.querySelector('dialog[open]') || (!lider && agora - ultimoToque < 350)) return; // toque duplo não conta duas cartas
-  ultimoToque = lider ? agora + 850 : agora; // se os dois marcarem a mesma falta, o toque daqui não cai na carta nova
-  rodada.cartas.push({ ...atual, res, lider });
+  if (!rodada || document.querySelector('dialog[open]') || (!juiz && agora - ultimoToque < 350)) return; // toque duplo não conta duas cartas
+  ultimoToque = juiz ? agora + 850 : agora; // se os dois marcarem a mesma falta, o toque daqui não cai na carta nova
+  rodada.cartas.push({ ...atual, res, juiz });
   sons[res]();
   despedir(res);
   pintarPlacar();
@@ -280,6 +282,7 @@ function pausar() {
   if (!rodada || $('pausa').open) return;
   cancelAnimationFrame(quadro);
   restante -= performance.now() - marca;
+  reta(null);
   $('pausa').returnValue = '';
   $('pausa').showModal();
   publicar();
@@ -291,10 +294,11 @@ document.addEventListener('visibilitychange', () => {
 
 function acabou() {
   cancelAnimationFrame(quadro);
+  reta(null);
   sons.fim();
   manterAcesa(false);
   // A carta que ficou na mão entra como pulada; o resumo deixa corrigir se acertaram no último segundo.
-  rodada.cartas.push({ ...atual, res: 'pulou', lider: false });
+  rodada.cartas.push({ ...atual, res: 'pulou', juiz: false });
   partida.rodadas.push(rodada);
   rodada = null;
   salvar();
@@ -346,16 +350,16 @@ function fim() {
   mostrar('fim');
 }
 
-// ---------- Sala: celulares dos líderes e placar para todos ----------
+// ---------- Sala: juiz de cada time, placar e cronômetro para todos ----------
 const ultimaRodada = () => rodada ?? (document.body.dataset.tela === 'resumo' ? partida.rodadas.at(-1) : null);
-const marcadaPeloLider = (r) => r.cartas.findLastIndex((c) => c.res === 'naopode' && c.lider);
+const marcadaPeloJuiz = (r) => r.cartas.findLastIndex((c) => c.res === 'naopode' && c.juiz);
 // Só vai placar e situação: a palavra da carta nunca sai deste aparelho.
 function estado() {
   const tela = document.body.dataset.tela, r = ultimaRodada();
   const fase = rodada ? ($('pausa').open ? 'pausa' : 'jogo') : ['passar', 'resumo', 'fim'].includes(tela) ? tela : 'espera';
   const parada = fase !== 'espera' ? naTela
     : partida && tela !== 'config' ? { times: partida.times, pontos: placar(partida.rodadas) } : { times: config.times, pontos: [0, 0] };
-  return { fase, ...parada, time: r ? r.time : (partida?.rodadas.length ?? 0) % 2, numero, desfazer: !!r && marcadaPeloLider(r) >= 0,
+  return { fase, ...parada, time: r ? r.time : (partida?.rodadas.length ?? 0) % 2, numero, duracao: (partida?.tempo ?? 0) * 1000, desfazer: !!r && marcadaPeloJuiz(r) >= 0,
     restante: Math.round(fase === 'jogo' ? restante - (performance.now() - marca) : restante ?? 0) };
 }
 let apagarAviso;
@@ -368,7 +372,7 @@ function comando({ tipo, time, numero: carta }) {
   const r = ultimaRodada();
   if (!r || time !== 1 - r.time) return; // só o time adversário fiscaliza
   if (tipo === 'naopode') { if (rodada && carta === numero) responder('naopode', true); return; }
-  const i = marcadaPeloLider(r);
+  const i = marcadaPeloJuiz(r);
   if (i < 0) return;
   const texto = `${partida.times[time]} desfez o “Não pode”.`;
   if (rodada) { desfazer(i); return avisar(texto); }
@@ -377,7 +381,7 @@ function comando({ tipo, time, numero: carta }) {
   $('resumo-dica').textContent = texto;
 }
 function pintarSala() {
-  const { codigo, link, situacao, lideres, total } = sala;
+  const { codigo, link, situacao, juizes, total } = sala;
   for (const b of document.querySelectorAll('[data-sala]')) b.textContent = codigo ? `Sala ${codigo}` : 'Abrir sala';
   if (codigo) guardado.gravar('np-sala', { codigo, chave: sala.chave }); else guardado.gravar('np-sala', null);
   const aberta = situacao === 'aberta';
@@ -396,9 +400,8 @@ function pintarSala() {
   }
   const { times } = estado();
   $('sala-lideres').replaceChildren(...times.map((nome, i) => el('li', { className: i ? 'amarelo' : 'azul' },
-    el('span', { textContent: nome }), el('b', { textContent: lideres[i] ? 'Líder na sala' : 'Falta o líder' }))));
-  const vendo = total - lideres[0] - lideres[1];
-  $('sala-vendo').textContent = vendo ? `${vendo} ${vendo === 1 ? 'pessoa vendo' : 'pessoas vendo'} o placar` : '';
+    el('span', { textContent: nome }), el('b', { textContent: !juizes[i] ? 'Falta o juiz' : juizes[i].presente ? `Juiz: ${juizes[i].nome}` : `${juizes[i].nome} saiu` }))));
+  $('sala-vendo').textContent = total ? `${total} ${total === 1 ? 'celular' : 'celulares'} na sala` : 'Ninguém entrou ainda.';
 }
 configurar({ estado, comando, mudou: pintarSala });
 for (const b of document.querySelectorAll('[data-sala]')) b.onclick = () => { if (!sala.codigo) abrir(); pintarSala(); $('sala').showModal(); };

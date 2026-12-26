@@ -1,5 +1,5 @@
 // Entrega os arquivos do jogo e repassa mensagens das salas. O aparelho principal é quem decide tudo;
-// aqui só ficam, em memória, o último placar e quem está conectado.
+// aqui só ficam, em memória, o último placar, quem está na sala e quem é o juiz de cada time.
 // shortcut: salas em memória de um processo só; se o servidor reiniciar, o aparelho principal recria a sala sozinho.
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
@@ -10,14 +10,23 @@ import { fileURLToPath } from 'node:url';
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json',
   '.txt': 'text/plain; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
 const PUBLICO = /^\/(cartas\/[a-z]+\.txt|fontes\/[a-z-]+\.woff2|[a-z0-9-]+\.(html|css|js|svg|png)|manifest\.json)$/;
-const MAX_SALAS = 500, MAX_CONVIDADOS = 40, VALIDADE = 60 * 60 * 1000;
+const MAX_SALAS = 500, MAX_CONVIDADOS = 60, VALIDADE = 60 * 60 * 1000;
 
 export function criarServidor() {
-  const salas = new Map(); // codigo -> { chave, estado, host, convidados: Map(resposta, papel), visto }
+  // codigo -> { chave, estado, host, visto, convidados: Map(resposta, id), pessoas: Map(id, { n, nome, time }), juizes: [id, id], proximo }
+  // O id é o segredo de cada celular; para os outros só vai o número n.
+  const salas = new Map();
   const enviar = (res, dados) => res.write(`data: ${JSON.stringify(dados)}\n\n`);
-  const lideres = (s) => { const p = [...s.convidados.values()]; return ['0', '1'].map((t) => p.filter((x) => x === t).length); };
-  const avisarConvidados = (s) => { for (const c of s.convidados.keys()) enviar(c, { ...s.estado, lideres: lideres(s) }); };
-  const avisarPresenca = (s) => { if (s.host) enviar(s.host, { tipo: 'presenca', lideres: lideres(s), total: s.convidados.size }); };
+  const naSala = (s, id) => [...s.convidados.values()].includes(id);
+  const juizes = (s) => s.juizes.map((id) => { const p = s.pessoas.get(id); return p ? { n: p.n, nome: p.nome, presente: naSala(s, id) } : null; });
+  function avisarConvidados(s) {
+    const comum = { ...s.estado, juizes: juizes(s), pessoas: [...s.pessoas].filter(([id]) => naSala(s, id)).map(([, p]) => p) };
+    for (const [c, id] of s.convidados) enviar(c, { ...comum, eu: s.pessoas.get(id)?.n ?? null });
+  }
+  function avisarTodos(s) {
+    avisarConvidados(s);
+    if (s.host) enviar(s.host, { tipo: 'presenca', juizes: juizes(s), total: new Set(s.convidados.values()).size });
+  }
   function encerrar(codigo, s) {
     salas.delete(codigo);
     for (const c of s.convidados.keys()) { enviar(c, { fase: 'encerrada' }); c.end(); }
@@ -41,13 +50,18 @@ export function criarServidor() {
       s.host?.end();
       s.host = res;
       res.on('close', () => { if (s.host === res) s.host = null; });
-      return avisarPresenca(s);
+      return avisarTodos(s);
     }
     if (s.convidados.size >= MAX_CONVIDADOS) { enviar(res, { fase: 'cheia' }); return res.end(); }
-    s.convidados.set(res, busca.get('papel'));
-    res.on('close', () => { s.convidados.delete(res); avisarPresenca(s); avisarConvidados(s); });
-    avisarPresenca(s);
-    avisarConvidados(s);
+    const id = busca.get('id');
+    s.convidados.set(res, id);
+    res.on('close', () => {
+      s.convidados.delete(res);
+      // Quem sai some da lista; o juiz fica guardado, para voltar ao posto se só a tela apagou.
+      if (!naSala(s, id) && !s.juizes.includes(id)) s.pessoas.delete(id);
+      avisarTodos(s);
+    });
+    avisarTodos(s);
   }
 
   async function rotaSala(req, res, codigo, acao, busca) {
@@ -62,7 +76,7 @@ export function criarServidor() {
       if (s && s.chave !== chave) return fim(409); // código já usado por outra partida
       if (!s) {
         if (salas.size >= MAX_SALAS) return fim(503);
-        salas.set(codigo, s = { chave, host: null, convidados: new Map() });
+        salas.set(codigo, s = { chave, host: null, convidados: new Map(), pessoas: new Map(), juizes: [null, null], proximo: 1 });
       }
       s.estado = estado; s.visto = Date.now();
       avisarConvidados(s);
@@ -75,14 +89,38 @@ export function criarServidor() {
       encerrar(codigo, s);
       return fim(204);
     }
-    if (rota === 'POST comando') {
-      const { tipo, time, numero } = await corpo(req);
-      if (!['naopode', 'desfazer'].includes(tipo) || ![0, 1].includes(time) || !Number.isInteger(numero)) return fim(400);
-      if (!s.host) return fim(409);
-      enviar(s.host, { tipo, time, numero });
+    if (req.method !== 'POST') return fim(405);
+    const pedido = await corpo(req), { id } = pedido;
+    if (typeof id !== 'string' || !naSala(s, id)) return fim(403);
+    if (acao === 'entrar') {
+      const { nome, time, juiz } = pedido;
+      if (time === null) { s.pessoas.delete(id); s.juizes = s.juizes.map((j) => (j === id ? null : j)); avisarTodos(s); return fim(204); }
+      if (![0, 1].includes(time) || typeof nome !== 'string' || !nome.trim()) return fim(400);
+      if (s.juizes[1 - time] === id) s.juizes[1 - time] = null;
+      s.pessoas.set(id, { n: s.pessoas.get(id)?.n ?? s.proximo++, nome: nome.trim().slice(0, 14), time });
+      if (juiz === true && !s.juizes[time]) s.juizes[time] = id; // o servidor reiniciou: o juiz retoma o posto
+      avisarTodos(s);
       return fim(204);
     }
-    fim(405);
+    const pessoa = s.pessoas.get(id);
+    if (!pessoa) return fim(403);
+    const { time } = pessoa, atual = s.juizes[time];
+    if (acao === 'juiz') {
+      const [novo] = pedido.para === undefined ? [id] : [...s.pessoas].find(([, p]) => p.n === pedido.para && p.time === time) ?? [];
+      if (!novo || !naSala(s, novo)) return fim(404);
+      if (atual !== id && atual && naSala(s, atual)) return fim(403); // só o próprio juiz passa o posto; vago ou ausente, o time assume
+      if (atual !== id && novo !== id) return fim(403);
+      s.juizes[time] = novo;
+      if (atual && !naSala(s, atual)) s.pessoas.delete(atual);
+      avisarTodos(s);
+      return fim(204);
+    }
+    const { tipo, numero } = pedido;
+    if (!['naopode', 'desfazer'].includes(tipo) || !Number.isInteger(numero)) return fim(400);
+    if (atual !== id) return fim(403);
+    if (!s.host) return fim(409);
+    enviar(s.host, { tipo, time, numero });
+    fim(204);
   }
 
   async function arquivo(req, res, caminho) {
@@ -101,7 +139,7 @@ export function criarServidor() {
   const servidor = createServer(async (req, res) => {
     try {
       const url = new URL(req.url, 'http://x');
-      const sala = url.pathname.match(/^\/sala\/([A-Z0-9]{4})(?:\/(eventos|comando))?$/);
+      const sala = url.pathname.match(/^\/sala\/([A-Z0-9]{4})(?:\/(eventos|entrar|juiz|comando))?$/);
       if (sala) return await rotaSala(req, res, sala[1], sala[2], url.searchParams);
       if (!['GET', 'HEAD'].includes(req.method)) { res.writeHead(405); return res.end(); }
       await arquivo(req, res, url.pathname);

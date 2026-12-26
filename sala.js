@@ -1,15 +1,15 @@
-// Lado do aparelho principal: publica o placar na sala e recebe os toques dos líderes.
+// Lado do aparelho principal: publica o placar na sala e recebe os toques dos juízes.
 const LETRAS = 'BCDFGHJKLMNPQRSTVWXZ23456789'; // sem vogais nem 0, 1, I, O: fácil de ditar
 const sortear = (n) => Array.from(crypto.getRandomValues(new Uint32Array(n)), (x) => LETRAS[x % LETRAS.length]).join('');
 
 /** situacao: 'fechada' | 'abrindo' | 'aberta' | 'sem-conexao' */
-export const sala = { codigo: null, chave: null, link: null, situacao: 'fechada', lideres: [0, 0], total: 0 };
+export const sala = { codigo: null, chave: null, link: null, situacao: 'fechada', juizes: [null, null], total: 0 };
 let ligacoes, fonte, enviando = false, pendente = false, repetir;
 
 export function configurar(l) { ligacoes = l; }
 
 export function abrir(salva) {
-  Object.assign(sala, { codigo: salva?.codigo ?? sortear(4), chave: salva?.chave ?? sortear(24), link: null, situacao: 'abrindo', lideres: [0, 0], total: 0 });
+  Object.assign(sala, { codigo: salva?.codigo ?? sortear(4), chave: salva?.chave ?? sortear(24), link: null, situacao: 'abrindo', juizes: [null, null], total: 0 });
   ligacoes.mudou();
   publicar();
 }
@@ -17,7 +17,7 @@ export function fechar() {
   if (sala.codigo) fetch(`sala/${sala.codigo}`, { method: 'DELETE', headers: { 'x-chave': sala.chave } }).catch(() => {});
   clearTimeout(repetir);
   fonte?.close(); fonte = null;
-  Object.assign(sala, { codigo: null, chave: null, link: null, situacao: 'fechada', lideres: [0, 0], total: 0 });
+  Object.assign(sala, { codigo: null, chave: null, link: null, situacao: 'fechada', juizes: [null, null], total: 0 });
   ligacoes.mudou();
 }
 
@@ -56,7 +56,7 @@ function escutar() {
   f.onmessage = (e) => {
     const m = JSON.parse(e.data);
     if (m.tipo === 'inexistente') publicar();
-    else if (m.tipo === 'presenca') { sala.lideres = m.lideres; sala.total = m.total; ligacoes.mudou(); }
+    else if (m.tipo === 'presenca') { sala.juizes = m.juizes; sala.total = m.total; ligacoes.mudou(); }
     else ligacoes.comando(m);
   };
   f.onerror = () => { if (f.readyState === EventSource.CLOSED && f === fonte) { fonte = null; publicar(); } };

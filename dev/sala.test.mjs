@@ -10,7 +10,6 @@ const base = `http://127.0.0.1:${servidor.address().port}`;
 test.after(() => { servidor.close(); servidor.closeAllConnections(); });
 
 const publicar = (codigo, estado, chave = CHAVE) => fetch(`${base}/sala/${codigo}`, { method: 'PUT', headers: { 'x-chave': chave }, body: JSON.stringify(estado) });
-const comando = (codigo, c) => fetch(`${base}/sala/${codigo}/comando`, { method: 'POST', body: JSON.stringify(c) });
 async function ouvir(codigo, busca) {
   const r = await fetch(`${base}/sala/${codigo}/eventos?${busca}`), leitor = r.body.pipeThrough(new TextDecoderStream()).getReader();
   let sobra = '';
@@ -33,32 +32,69 @@ async function ouvir(codigo, busca) {
   };
 }
 
-test('toque do líder chega ao aparelho principal e o placar chega aos convidados', { timeout: 5000 }, async () => {
+const pedir = (codigo, acao, dados) => fetch(`${base}/sala/${codigo}/${acao}`, { method: 'POST', body: JSON.stringify(dados) }).then((r) => r.status);
+async function participar(codigo, id, nome, time, juiz) {
+  const c = await ouvir(codigo, `id=${id}`);
+  await c.ate((m) => m.fase);
+  assert.equal(await pedir(codigo, 'entrar', { id, nome, time, juiz }), 204);
+  return c;
+}
+
+test('juiz marca, passa o posto a um colega e o placar chega a todos', { timeout: 5000 }, async () => {
   assert.equal((await publicar('AB23', { fase: 'jogo', pontos: [0, 0] })).status, 200);
-  assert.equal((await comando('AB23', { tipo: 'naopode', time: 1, numero: 7 })).status, 409); // host ainda fora
-  const host = await ouvir('AB23', `chave=${CHAVE}`), lider = await ouvir('AB23', 'papel=1'), outro = await ouvir('AB23', 'papel=ver');
-  assert.deepEqual((await host.ate((m) => m.total === 2)).lideres, [0, 1]);
-  assert.equal((await comando('AB23', { tipo: 'naopode', time: 1, numero: 7 })).status, 204);
+  const ana = await participar('AB23', 'ana', 'Ana', 1), bia = await participar('AB23', 'bia', 'Bia', 1), caio = await participar('AB23', 'caio', 'Caio', 0);
+  assert.equal(await pedir('AB23', 'juiz', { id: 'ana' }), 204);
+  assert.equal(await pedir('AB23', 'comando', { id: 'ana', tipo: 'naopode', numero: 7 }), 409); // aparelho principal ainda fora
+  const host = await ouvir('AB23', `chave=${CHAVE}`);
+  assert.deepEqual((await host.ate((m) => m.total === 3)).juizes, [null, { n: 1, nome: 'Ana', presente: true }]);
+  assert.equal(await pedir('AB23', 'comando', { id: 'ana', tipo: 'naopode', numero: 7 }), 204);
   assert.deepEqual(await host.ate((m) => m.tipo === 'naopode'), { tipo: 'naopode', time: 1, numero: 7 });
   await publicar('AB23', { fase: 'jogo', pontos: [0, 1] });
-  for (const c of [lider, outro]) assert.deepEqual((await c.ate((m) => m.pontos[1] === 1)).lideres, [0, 1]);
-  await lider.fechar();
-  assert.deepEqual((await host.ate((m) => m.total === 1)).lideres, [0, 0]);
+  for (const c of [ana, bia, caio]) await c.ate((m) => m.pontos[1] === 1);
+
+  assert.equal(await pedir('AB23', 'juiz', { id: 'bia' }), 403); // só a juíza passa o posto
+  assert.equal(await pedir('AB23', 'juiz', { id: 'bia', para: 2 }), 403);
+  assert.equal(await pedir('AB23', 'juiz', { id: 'ana', para: 3 }), 404); // Caio é do outro time
+  assert.equal(await pedir('AB23', 'juiz', { id: 'ana', para: 2 }), 204);
+  const m = await caio.ate((x) => x.juizes[1]?.nome === 'Bia');
+  assert.equal(m.eu, 3);
+  assert.ok(!JSON.stringify(m).includes('"bia"')); // o id é segredo
+  assert.equal(await pedir('AB23', 'comando', { id: 'ana', tipo: 'naopode', numero: 8 }), 403);
+  assert.equal(await pedir('AB23', 'comando', { id: 'bia', tipo: 'naopode', numero: 8 }), 204);
+
+  await bia.fechar(); // juíza caiu: o posto espera por ela, mas o time pode assumir
+  await ana.ate((x) => x.juizes[1]?.nome === 'Bia' && !x.juizes[1].presente);
+  assert.equal(await pedir('AB23', 'juiz', { id: 'caio' }), 204);
+  assert.equal(await pedir('AB23', 'juiz', { id: 'ana' }), 204);
+  await host.ate((x) => x.juizes?.[1]?.nome === 'Ana' && x.juizes[0]?.nome === 'Caio');
+
   const apagar = (chave) => fetch(`${base}/sala/AB23`, { method: 'DELETE', headers: { 'x-chave': chave } });
   assert.equal((await apagar('OUTRACHAVE123456')).status, 403);
   assert.equal((await apagar(CHAVE)).status, 204);
-  assert.equal((await outro.ate((m) => m.fase === 'encerrada')).fase, 'encerrada');
+  await caio.ate((x) => x.fase === 'encerrada');
 });
 
-test('sala recusa chave errada, corpo grande e comando inválido', { timeout: 5000 }, async () => {
+test('depois de o servidor reiniciar, o juiz retoma o posto sem tomar o de outro', { timeout: 5000 }, async () => {
+  await publicar('GH89', { fase: 'jogo' });
+  const ana = await participar('GH89', 'ana', 'Ana', 0, true);
+  assert.equal((await ana.ate((m) => m.eu)).juizes[0].nome, 'Ana');
+  await participar('GH89', 'bia', 'Bia', 0, true);
+  assert.equal((await ana.ate((m) => m.pessoas.length === 2)).juizes[0].nome, 'Ana');
+});
+
+test('sala recusa chave errada, corpo grande e pedido inválido', { timeout: 5000 }, async () => {
   await publicar('CD45', { fase: 'espera' });
   assert.equal((await publicar('CD45', {}, 'OUTRACHAVE123456')).status, 409);
   assert.equal((await publicar('EF67', {}, 'curta')).status, 400);
   assert.equal((await publicar('CD45', { x: 'a'.repeat(5000) })).status, 400);
   assert.equal((await publicar('CD45', null)).status, 400);
-  assert.equal((await comando('CD45', { tipo: 'outro', time: 0, numero: 1 })).status, 400);
-  assert.equal((await comando('ZZ99', { tipo: 'naopode', time: 0, numero: 1 })).status, 404);
-  for (const [codigo, busca] of [['CD45', 'chave=ERRADA'], ['ZZ99', 'papel=0']]) assert.equal((await (await ouvir(codigo, busca)).ate(() => true)).fase, 'inexistente');
+  await participar('CD45', 'ana', 'Ana', 0, true);
+  assert.equal(await pedir('CD45', 'comando', { id: 'ana', tipo: 'outro', numero: 1 }), 400);
+  assert.equal(await pedir('CD45', 'comando', { tipo: 'naopode', numero: 1 }), 403);
+  assert.equal(await pedir('CD45', 'entrar', { id: 'fora', nome: 'Zé', time: 0 }), 403);
+  assert.equal(await pedir('CD45', 'entrar', { id: 'ana', nome: '  ', time: 0 }), 400);
+  assert.equal(await pedir('ZZ99', 'comando', { id: 'ana', tipo: 'naopode', numero: 1 }), 404);
+  for (const [codigo, busca] of [['CD45', 'chave=ERRADA'], ['ZZ99', 'id=ana']]) assert.equal((await (await ouvir(codigo, busca)).ate(() => true)).fase, 'inexistente');
 });
 
 test('servidor entrega o jogo e esconde o resto', async () => {
@@ -73,4 +109,18 @@ test('QR Code não mudou', () => {
   const m = qr('https://nao-pode.onrender.com/entrar.html?sala=B2CD');
   assert.equal(m.length, 29);
   assert.equal(createHash('sha256').update(m.map((l) => l.map(Number).join('')).join('\n')).digest('hex').slice(0, 16), '7b85ae18f78b2eaf');
+});
+
+test('nos 10 segundos finais liga a moldura e vibra uma vez por marca', async () => {
+  const classes = new Set(), treme = [];
+  globalThis.document = { body: { classList: { toggle: (c, sim) => (sim ? classes.add(c) : classes.delete(c)) } } };
+  const { reta } = await import('../alerta.js');
+  const v = (p) => treme.push(p);
+  for (const s of [12, 11, 11]) reta(s, v);
+  assert.equal(classes.has('urgente'), false);
+  for (const s of [10, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]) reta(s, v);
+  assert.ok(classes.has('urgente'));
+  assert.deepEqual(treme, [[250, 100, 250], 90, 90, 90, 90, 90]);
+  reta(null, v);
+  assert.equal(classes.has('urgente'), false);
 });

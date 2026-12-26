@@ -195,9 +195,23 @@ dt.clara { --cor: var(--branco); --tinta: var(--preto); box-shadow: inset 0 0 0 
 .aviso { position: absolute; z-index: 3; inset: .5rem .5rem auto; margin: auto; width: fit-content; max-width: calc(100% - 1rem); padding: .7rem 1rem .5rem; border-radius: .7rem; background: var(--preto); color: var(--branco); font-weight: 800; text-align: center; line-height: 1.15; pointer-events: none; }
 .aviso:empty { padding: 0; }
 
+/* Reta final da rodada: moldura vermelha e relógio pulsando uma vez por segundo */
+.urgente::after { content: ""; position: fixed; inset: 0; z-index: 4; pointer-events: none; border: 8px solid var(--vermelho); box-shadow: inset 0 0 0 3px var(--branco); animation: pulsar 1s ease-in-out infinite; }
+.urgente .relogio { animation: bater 1s var(--saida) infinite; }
+@keyframes pulsar { 50% { opacity: .25; } }
+@keyframes bater { from { transform: scale(1.14); } }
+
 /* Celular do convidado */
 .convidado { color: var(--branco); }
 .convidado .aviso { position: fixed; top: max(1rem, env(safe-area-inset-top)); }
+.convidado[data-tela=botao] .aviso { top: auto; bottom: 7rem; } /* sem cobrir o cronômetro */
+.par > [hidden] + * { grid-column: 1 / -1; }
+.convidado .cabeca { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+#botao h1 { font-size: 1.7rem; overflow-wrap: anywhere; }
+#botao .relogio { width: 5.2rem; height: 5.2rem; } #botao .relogio span { font-size: 2rem; }
+#ranking .relogio { flex: none; }
+.rotulo { font-weight: 800; font-size: 1.15rem; margin-bottom: -.5rem; }
+.campo-nome { width: 100%; min-height: 3.75rem; border: 0; border-radius: .9rem; background: var(--branco); color: var(--preto); font-weight: 800; font-size: 1.4rem; padding: .7rem 1.1rem .5rem; }
 .convidado .centro h1 { font-size: clamp(2.6rem, 12vw, 4.25rem); letter-spacing: -.035em; line-height: .95; overflow-wrap: anywhere; }
 .convidado .centro p { font-size: 1.25rem; font-weight: 600; max-width: 26rem; }
 #form-codigo { display: grid; gap: .75rem; }
@@ -210,8 +224,8 @@ dt.clara { --cor: var(--branco); --tinta: var(--preto); box-shadow: inset 0 0 0 
 .ranking i { font-style: normal; font-weight: 900; font-size: 1.3rem; }
 .ranking span { font-weight: 800; font-size: 1.35rem; line-height: 1.1; overflow-wrap: anywhere; }
 .ranking b { font-weight: 900; font-size: clamp(3.5rem, 18vw, 5rem); line-height: .9; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
-#ranking-texto { min-height: 2.8em; font-variant-numeric: tabular-nums; }
-#botao { height: 100dvh; min-height: 0; user-select: none; -webkit-user-select: none; padding-top: max(4rem, env(safe-area-inset-top)); }
+#botao { height: 100dvh; min-height: 0; user-select: none; -webkit-user-select: none; }
+#juizes-lista { max-height: 45dvh; overflow: auto; }
 .gigante { flex: 1; min-height: 0; flex-direction: column; gap: 1.25rem; border-radius: 1.75rem; font-weight: 900; font-size: clamp(2.6rem, 14vw, 5rem); letter-spacing: -.03em; }
 .gigante svg { width: min(45vw, 28dvh); height: min(45vw, 28dvh); }
 .gigante[aria-disabled=true] { --cor: #7d0a1d; --tinta: #f3d3d8; }
@@ -246,13 +260,13 @@ dt.clara { --cor: var(--branco); --tinta: var(--preto); box-shadow: inset 0 0 0 
   .convidado .centro { gap: .6rem; }
   .convidado .centro h1 { font-size: 2.1rem; }
   .ranking { grid-template-columns: 1fr 1fr; }
-  #ranking-texto { min-height: 1.4em; }
   #ranking .acoes { grid-auto-flow: column; grid-auto-columns: 1fr; }
   #ranking .placa { min-height: 3rem; font-size: 1rem; }
-  #botao { padding-top: max(1rem, env(safe-area-inset-top)); }
+  #botao .relogio { width: 3.6rem; height: 3.6rem; } #botao .relogio span { font-size: 1.4rem; }
   .gigante { flex-direction: row; } .gigante svg { width: 32dvh; height: 32dvh; }
   .emblema { width: 26dvh; } .marca { gap: .4rem; } .marca h1 { font-size: 3rem; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .urgente::after, .urgente .relogio { animation: none !important; }
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }

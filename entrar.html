@@ -33,36 +33,64 @@
     <section id="papel" class="tela" hidden>
       <div class="centro">
         <h1 tabindex="-1">Quem é você?</h1>
-        <p>O líder aperta “Não pode!” quando o outro time fala uma palavra proibida.</p>
+        <label class="rotulo" for="nome">Seu nome</label>
+        <input id="nome" class="campo-nome" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done">
+        <p id="papel-dica">Escreva seu nome e toque no seu time.</p>
       </div>
       <div class="acoes">
-        <button class="papel azul" data-papel="0"><span></span><small></small></button>
-        <button class="papel amarelo" data-papel="1"><span></span><small></small></button>
-        <button class="placa clara" data-papel="ver">Só ver o placar</button>
+        <button class="papel azul" data-time="0"><span></span><small></small></button>
+        <button class="papel amarelo" data-time="1"><span></span><small></small></button>
+        <button class="placa clara" id="so-ver">Só ver o placar</button>
       </div>
     </section>
 
     <section id="ranking" class="tela" hidden>
       <div class="centro">
-        <h1 tabindex="-1" id="ranking-titulo"></h1>
+        <div class="cabeca">
+          <h1 tabindex="-1" id="ranking-titulo"></h1>
+          <div class="relogio" data-relogio role="timer" aria-label="Tempo restante">
+            <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="51" class="fundo"/><circle cx="60" cy="60" r="51" class="anel" pathLength="1"/></svg>
+            <span></span>
+          </div>
+        </div>
         <ol class="ranking" id="ranking-lista">
           <li class="azul"><i></i><span></span><b></b></li>
           <li class="amarelo"><i></i><span></span><b></b></li>
         </ol>
-        <p id="ranking-texto"></p>
+        <p id="ranking-texto" data-vez aria-live="polite"></p>
+        <p id="ranking-juiz"></p>
       </div>
       <div class="acoes">
+        <button class="placa verde" id="assumir">Ser o juiz</button>
         <button class="placa preta" data-desfazer><svg><use href="#i-desfazer"/></svg>Desfazer meu “Não pode”</button>
-        <button class="placa clara" id="trocar"></button>
+        <div class="par">
+          <button class="placa clara" data-alterar>Alterar juiz</button>
+          <button class="placa clara" id="trocar">Trocar de time</button>
+        </div>
       </div>
     </section>
 
     <section id="botao" class="tela do-time" hidden>
-      <h1 class="so-leitor" tabindex="-1">O outro time está jogando</h1>
+      <div class="cabeca">
+        <h1 tabindex="-1" data-vez aria-live="polite"></h1>
+        <div class="relogio" data-relogio role="timer" aria-label="Tempo restante">
+          <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="51" class="fundo"/><circle cx="60" cy="60" r="51" class="anel" pathLength="1"/></svg>
+          <span></span>
+        </div>
+      </div>
       <button class="placa vermelha gigante" id="naopode"><svg aria-hidden="true"><use href="#i-proibido"/></svg>Não pode!</button>
-      <button class="placa clara" data-desfazer><svg><use href="#i-desfazer"/></svg>Desfazer</button>
+      <div class="par">
+        <button class="placa clara" data-desfazer><svg><use href="#i-desfazer"/></svg>Desfazer</button>
+        <button class="placa clara" data-alterar>Alterar juiz</button>
+      </div>
     </section>
   </main>
+  <dialog id="juizes" aria-labelledby="juizes-titulo">
+    <h2 id="juizes-titulo" tabindex="-1" autofocus>Alterar juiz</h2>
+    <p id="juizes-texto"></p>
+    <div id="juizes-lista" class="acoes"></div>
+    <form method="dialog"><button class="placa clara">Cancelar</button></form>
+  </dialog>
   <p id="aviso" class="aviso" role="status"></p>
 </body>
 </html>
