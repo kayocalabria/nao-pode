@@ -74,6 +74,27 @@ test('juiz marca, passa o posto a um colega e o placar chega a todos', { timeout
   await caio.ate((x) => x.fase === 'encerrada');
 });
 
+test('a carta só chega ao juiz do time adversário, e só durante a rodada', { timeout: 5000 }, async () => {
+  const carta = { resposta: 'Sol', proibidas: ['luz', 'dia', 'calor', 'praia', 'verão'] };
+  await publicar('JK23', { fase: 'jogo', time: 0, vez: 1, carta });
+  const ana = await participar('JK23', 'ana', 'Ana', 1, true), bia = await participar('JK23', 'bia', 'Bia', 1), caio = await participar('JK23', 'caio', 'Caio', 0, true);
+  const semId = await ouvir('JK23', 'x=1');
+  const conferir = async (vez, quemVe) => {
+    for (const [nome, c] of Object.entries({ ana, bia, caio, semId })) assert.deepEqual((await c.ate((m) => m.vez === vez)).carta, nome === quemVe ? carta : undefined, `${nome}, vez ${vez}`);
+  };
+  await publicar('JK23', { fase: 'jogo', time: 0, vez: 2, carta });
+  await conferir(2, 'ana');
+  await publicar('JK23', { fase: 'jogo', time: 1, vez: 3, carta });
+  await conferir(3, 'caio');
+  await publicar('JK23', { fase: 'pausa', time: 0, vez: 4, carta });
+  await conferir(4, null);
+  await publicar('JK23', { fase: 'jogo', time: 0, vez: 5, carta });
+  await conferir(5, 'ana');
+  assert.equal(await pedir('JK23', 'juiz', { id: 'ana', para: 2 }), 204); // a carta acompanha o posto
+  assert.deepEqual((await bia.ate((m) => m.juizes[1]?.nome === 'Bia')).carta, carta);
+  assert.equal((await ana.ate((m) => m.juizes[1]?.nome === 'Bia')).carta, undefined);
+});
+
 test('depois de o servidor reiniciar, o juiz retoma o posto sem tomar o de outro', { timeout: 5000 }, async () => {
   await publicar('GH89', { fase: 'jogo' });
   const ana = await participar('GH89', 'ana', 'Ana', 0, true);

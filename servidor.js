@@ -20,8 +20,9 @@ export function criarServidor() {
   const naSala = (s, id) => [...s.convidados.values()].includes(id);
   const juizes = (s) => s.juizes.map((id) => { const p = s.pessoas.get(id); return p ? { n: p.n, nome: p.nome, presente: naSala(s, id) } : null; });
   function avisarConvidados(s) {
-    const comum = { ...s.estado, juizes: juizes(s), pessoas: [...s.pessoas].filter(([id]) => naSala(s, id)).map(([, p]) => p) };
-    for (const [c, id] of s.convidados) enviar(c, { ...comum, eu: s.pessoas.get(id)?.n ?? null });
+    const { carta, ...aberto } = s.estado, fiscal = aberto.fase === 'jogo' ? s.juizes[1 - aberto.time] : null;
+    const comum = { ...aberto, juizes: juizes(s), pessoas: [...s.pessoas].filter(([id]) => naSala(s, id)).map(([, p]) => p) };
+    for (const [c, id] of s.convidados) enviar(c, { ...comum, eu: s.pessoas.get(id)?.n ?? null, carta: id && id === fiscal ? carta : undefined }); // a carta só vai para quem fiscaliza
   }
   function avisarTodos(s) {
     avisarConvidados(s);

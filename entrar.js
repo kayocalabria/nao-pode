@@ -1,5 +1,6 @@
-// Celular do convidado: placar e cronômetro para todos; botão "Não pode!" para o juiz do time adversário.
+// Celular do convidado: placar e cronômetro para todos; espelho da carta e botão "Não pode!" para o juiz do time adversário.
 import { reta, FINAL } from './alerta.js';
+import { pintarCarta, ajustar } from './carta.js';
 
 const $ = (id) => document.getElementById(id);
 const todos = (s) => document.querySelectorAll(s);
@@ -84,6 +85,8 @@ function bloquear(ms) {
   setTimeout(() => { if (performance.now() >= bloqueio - 5) $('naopode').removeAttribute('aria-disabled'); }, ms);
 }
 
+let cartaNaTela = '';
+addEventListener('resize', () => { if (cartaNaTela) ajustar($('mesa')); });
 function pintar() {
   pintarRelogio();
   if (FORA.includes(e.fase)) {
@@ -108,7 +111,15 @@ function pintar() {
     if (b.closest('#ranking')) b.hidden = b.disabled || fase !== 'resumo';
   }
   pintarJuizes();
-  if (fase === 'jogo' && adversario) return mostrar('botao', String(eu.time));
+  if (fase === 'jogo' && adversario) {
+    $('mesa').hidden = !e.carta;
+    mostrar('botao', String(eu.time));
+    const chave = JSON.stringify(e.carta);
+    if (e.carta && chave !== cartaNaTela) pintarCarta($('mesa'), e.carta);
+    cartaNaTela = chave;
+    return;
+  }
+  cartaNaTela = '';
 
   const [a, b] = pontos, frente = a === b ? null : a > b ? 0 : 1;
   $('ranking-titulo').textContent = fase === 'fim' ? (frente === null ? 'Deu empate' : `Vitória: ${times[frente]}`)

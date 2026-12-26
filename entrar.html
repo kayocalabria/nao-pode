@@ -13,6 +13,7 @@
 </head>
 <body class="convidado" data-tela="codigo">
   <svg hidden>
+    <symbol id="mao" viewBox="0 0 64 64"><path d="M6 37l12-5 7 21-12 5a5 5 0 0 1-6-3L4 43a5 5 0 0 1 2-6z"/><path d="M17 33c6-4 8-11 8-20 0-8 11-9 13-1 1 6-1 11-2 15h14v29H32c-6 0-10-2-13-5-4-5-5-12-2-18z"/><rect x="33" y="25" width="24" height="9.500" rx="4.750"/><rect x="35" y="33.500" width="24" height="9" rx="4.500"/><rect x="34" y="42" width="23" height="8.500" rx="4.250"/><rect x="33" y="50" width="20" height="8" rx="4"/></symbol>
     <symbol id="i-proibido" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.600 5.600l12.800 12.800"/></symbol>
     <symbol id="i-desfazer" viewBox="0 0 24 24"><path d="M9 5L4 10l5 5M4 10h10a5.500 5.500 0 0 1 0 11h-3"/></symbol>
   </svg>
@@ -77,6 +78,12 @@
           <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="51" class="fundo"/><circle cx="60" cy="60" r="51" class="anel" pathLength="1"/></svg>
           <span></span>
         </div>
+      </div>
+      <div class="mesa" id="mesa" hidden>
+        <article class="carta" aria-live="polite">
+          <div class="alvo"><svg class="mao" aria-hidden="true"><use href="#mao"/></svg><h2></h2></div>
+          <div class="vetadas"><svg class="mao" aria-hidden="true"><use href="#mao"/></svg><ul aria-label="Palavras proibidas"></ul></div>
+        </article>
       </div>
       <button class="placa vermelha gigante" id="naopode"><svg aria-hidden="true"><use href="#i-proibido"/></svg>Não pode!</button>
       <div class="par">

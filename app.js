@@ -1,6 +1,7 @@
 import { TEMAS, TEMPO, METAS, normal, lerCartas, montarBaralho, placar, terminou } from './jogo.js';
 import { sala, configurar, abrir, fechar, publicar } from './sala.js';
 import { qr } from './qr.js';
+import { pintarCarta, ajustar } from './carta.js';
 import { reta, FINAL } from './alerta.js';
 
 const $ = (id) => document.getElementById(id);
@@ -193,26 +194,10 @@ function virar(carta = comprar()) {
   atual = carta;
   numero++;
   $('desfazer').disabled = !rodada.cartas.length;
-  const maior = (t) => Math.max(...t.split(/[\s-]+/).map((p) => p.length), 6);
-  $('resposta').textContent = atual.resposta;
-  $('resposta').style.setProperty('--letras', maior(atual.resposta));
-  $('proibidas').replaceChildren(...atual.proibidas.map((p) => {
-    const li = el('li', { textContent: p });
-    li.style.setProperty('--letras', Math.max(p.length, 8));
-    return li;
-  }));
-  ajustar();
+  pintarCarta($('carta'), atual);
   publicar();
 }
-// Respostas longas quebram em várias linhas: encolhe até caber na faixa.
-function ajustar() {
-  const h = $('resposta');
-  for (let a = 1; a > .4; a -= .06) {
-    h.style.setProperty('--ajuste', a);
-    if (h.scrollHeight <= h.clientHeight + 1 && h.scrollWidth <= h.clientWidth) return;
-  }
-}
-addEventListener('resize', () => { if (rodada) ajustar(); });
+addEventListener('resize', () => { if (rodada) ajustar($('carta')); });
 function correr() {
   marca = performance.now();
   cancelAnimationFrame(quadro);
@@ -353,13 +338,13 @@ function fim() {
 // ---------- Sala: juiz de cada time, placar e cronômetro para todos ----------
 const ultimaRodada = () => rodada ?? (document.body.dataset.tela === 'resumo' ? partida.rodadas.at(-1) : null);
 const marcadaPeloJuiz = (r) => r.cartas.findLastIndex((c) => c.res === 'naopode' && c.juiz);
-// Só vai placar e situação: a palavra da carta nunca sai deste aparelho.
+// A carta só vai com a rodada correndo, e o servidor a entrega apenas ao juiz do time adversário.
 function estado() {
   const tela = document.body.dataset.tela, r = ultimaRodada();
   const fase = rodada ? ($('pausa').open ? 'pausa' : 'jogo') : ['passar', 'resumo', 'fim'].includes(tela) ? tela : 'espera';
   const parada = fase !== 'espera' ? naTela
     : partida && tela !== 'config' ? { times: partida.times, pontos: placar(partida.rodadas) } : { times: config.times, pontos: [0, 0] };
-  return { fase, ...parada, time: r ? r.time : (partida?.rodadas.length ?? 0) % 2, numero, duracao: (partida?.tempo ?? 0) * 1000, desfazer: !!r && marcadaPeloJuiz(r) >= 0,
+  return { fase, ...parada, carta: fase === 'jogo' ? { resposta: atual.resposta, proibidas: atual.proibidas } : undefined, time: r ? r.time : (partida?.rodadas.length ?? 0) % 2, numero, duracao: (partida?.tempo ?? 0) * 1000, desfazer: !!r && marcadaPeloJuiz(r) >= 0,
     restante: Math.round(fase === 'jogo' ? restante - (performance.now() - marca) : restante ?? 0) };
 }
 let apagarAviso;
