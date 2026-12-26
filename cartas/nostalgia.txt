@@ -1,0 +1,133 @@
+Fita cassete: música, rebobinar, caneta, gravar, lado
+Walkman: música, fone, fita, portátil, Sony
+Disquete: computador, salvar, arquivo, memória, quadrado
+Videocassete: filme, fita, rebobinar, locadora, gravar
+Locadora: filme, alugar, devolver, fita, multa
+Orelhão: telefone, ficha, rua, ligar, cartão
+Ficha telefônica: orelhão, ligar, moeda, comprar, telefone
+Lista telefônica: número, nome, livro, procurar, amarela
+Pager: mensagem, bipe, número, cintura, médico
+Internet discada: barulho, telefone, conexão, lenta, meia-noite
+Orkut: comunidade, scrap, depoimento, rede social, amigos
+ICQ: mensagem, flor, número, conversar, computador
+Fotolog: foto, internet, comentário, postar, diário
+Atari: videogame, joystick, console, cartucho, antigo
+Super Nintendo: videogame, Mario, cartucho, console, controle
+Mega Drive: videogame, Sonic, Sega, console, cartucho
+Game Boy: portátil, Nintendo, videogame, Tetris, pilha
+Tetris: peça, encaixar, linha, bloco, cair
+Polystation: videogame, pirata, falso, imitação, camelô
+Fliperama: ficha, máquina, jogar, bar, videogame
+Aquaplay: água, argola, botão, brinquedo, apertar
+Genius: luz, cor, memória, sequência, som
+Pogobol: pular, bola, equilibrar, plataforma, brinquedo
+Cubo mágico: cor, girar, lado, resolver, quadrado
+Bolinha de gude: vidro, buraco, criança, chão, jogar
+Pião: girar, corda, madeira, rodar, chão
+Peteca: pena, mão, bater, jogar, brincadeira
+Ferrorama: trem, trilho, brinquedo, Estrela, pilha
+Autorama: carrinho, pista, corrida, brinquedo, controle
+Comandos em Ação: boneco, soldado, guerra, menino, G.I. Joe
+Playmobil: boneco, cabelo, plástico, montar, brinquedo
+Fofão: boneco, bochecha, faca, televisão, Balão Mágico
+Balão Mágico: música, criança, turma, Simony, programa
+Xuxa: rainha, baixinhos, nave, loira, apresentadora
+Paquitas: Xuxa, loira, bota, dançar, chapéu
+Angélica: táxi, loira, pinta, apresentadora, Huck
+Eliana: dedinhos, apresentadora, criança, loira, Melocoton
+Bozo: palhaço, SBT, nariz, programa, criança
+Trapalhões: Didi, Dedé, Mussum, Zacarias, humor
+Mussum: Trapalhões, cachaça, samba, humor, mé
+Castelo Rá-Tim-Bum: Nino, Cultura, Morgana, bruxo, programa
+Chapolin: marreta, vermelho, Chaves, herói, antenas
+TV Colosso: cachorro, Priscila, boneco, programa, manhã
+Família Dinossauro: bebê, mamãe, série, boneco, Dino
+Cavaleiros do Zodíaco: armadura, Seiya, anime, signo, Atena
+Jaspion: herói, japonês, robô, monstro, Manchete
+Changeman: herói, japonês, cinco, colorido, robô
+Power Rangers: colorido, Zord, morfar, herói, cinco
+Caverna do Dragão: Mestre dos Magos, Vingador, desenho, portal, Uni
+He-Man: espada, força, Esqueleto, loiro, Grayskull
+She-Ra: espada, He-Man, irmã, loira, princesa
+Thundercats: Lion, espada, olho, gato, desenho
+Tartarugas Ninja: pizza, esgoto, Splinter, casco, verde
+Smurfs: azul, pequeno, Gargamel, cogumelo, aldeia
+Ursinhos Carinhosos: barriga, nuvem, colorido, desenho, abraço
+Capitão Planeta: anel, poder, natureza, terra, desenho
+Doug Funnie: diário, Costelinha, Patti, desenho, colete
+Rugrats: bebê, desenho, fralda, Tommy, anjinhos
+MacGyver: canivete, gambiarra, chiclete, série, profissão perigo
+SOS Malibu: praia, salva-vidas, maiô, vermelho, correr
+Um Maluco no Pedaço: Will Smith, Bel-Air, tio, mansão, série
+Barrados no Baile: Beverly Hills, série, adolescente, colégio, Brandon
+ALF: alienígena, gato, peludo, série, Melmac
+De Volta para o Futuro: tempo, carro, viajar, Marty, filme
+E.T.: alienígena, bicicleta, telefone, casa, dedo
+Os Goonies: tesouro, pirata, mapa, Sloth, filme
+Os Caça-Fantasmas: fantasma, música, gosma, Nova York, mochila
+Karatê Kid: Miyagi, luta, garça, cera, Daniel
+Esqueceram de Mim: Kevin, Natal, ladrão, armadilha, casa
+Ghost: vaso, argila, morto, amor, filme
+Dirty Dancing: dança, Baby, salto, filme, Patrick
+Rambo: guerra, Stallone, faixa, faca, soldado
+Titanic: navio, afundar, gelo, Jack, filme
+Jurassic Park: dinossauro, parque, ilha, filme, mosquito
+Tamagotchi: animal, digital, alimentar, japonês, chaveiro
+Furby: boneco, falar, olho, peludo, orelha
+Tazo: salgadinho, Elma Chips, colecionar, disco, bater
+Figurinha: álbum, colar, colecionar, trocar, repetida
+Papel de carta: colecionar, escrever, pasta, menina, trocar
+Caderno de enquete: pergunta, responder, colega, escola, segredo
+Merthiolate: arder, machucado, remédio, joelho, assoprar
+Mimeógrafo: prova, álcool, cópia, escola, cheiro
+Máquina de escrever: tecla, datilografia, papel, tinta, texto
+Enciclopédia Barsa: livro, pesquisa, escola, vendedor, estante
+Kichute: tênis, preto, futebol, cadarço, chuteira
+Conga: tênis, escola, pano, barato, elástico
+Melissa: sandália, plástico, cheiro, menina, sapato
+Pochete: cintura, bolsa, zíper, guardar, turista
+Ombreira: roupa, ombro, blazer, espuma, mulher
+Polaina: perna, ginástica, lã, tornozelo, aeróbica
+Permanente: cabelo, cacho, salão, química, enrolar
+Mullet: cabelo, atrás, comprido, curto, corte
+Topete: cabelo, gel, frente, alto, Elvis
+Pirocóptero: pirulito, girar, voar, hélice, doce
+Cigarrinho de chocolate: doce, fumar, Pan, criança, imitar
+Bala Soft: engasgar, redonda, doce, dura, colorida
+Chiclete Ploc: mascar, bola, figurinha, tatuagem, goma
+Dip Lik: pirulito, pó, molhar, doce, lamber
+Guarda-chuvinha de chocolate: doce, cabo, papel, festa, criança
+Ki-Suco: pó, água, colorido, refresco, jarra
+Tubaína: refrigerante, garrafa, barato, interior, bebida
+Mirabel: biscoito, wafer, lanche, escola, recheio
+Fusca: carro, besouro, Volkswagen, Itamar, motor
+Brasília amarela: Mamonas, carro, porta, Volkswagen, música
+Kombi: carro, Volkswagen, feira, hippie, van
+Opala: carro, Chevrolet, antigo, Diplomata, motor
+Mamonas Assassinas: banda, Dinho, avião, Pelados, humor
+Legião Urbana: Renato Russo, banda, Brasília, rock, Faroeste
+RPM: Paulo Ricardo, banda, rock, Olhar 43, revoluções
+Menudo: banda, Porto Rico, Ricky Martin, menino, dançar
+É o Tchan: dança, garrafa, Carla Perez, axé, loira
+Sandy e Junior: irmãos, dupla, Xororó, Maria Chiquinha, cantar
+Spice Girls: banda, inglesa, cinco, Beckham, Wannabe
+Backstreet Boys: banda, menino, dançar, cinco, Nick
+Macarena: dança, mão, música, passo, verão
+Lambada: dança, Kaoma, girar, saia, chorando se foi
+Discoteca: dançar, globo, luz, música, noite
+Matinê: domingo, dançar, adolescente, cinema, tarde
+Baile da saudade: antigo, dançar, idoso, música, salão
+Vinil: disco, agulha, música, girar, preto
+Rádio-relógio: hora, acordar, música, cabeceira, digital
+Antena com palha de aço: televisão, imagem, Bombril, chiado, ajustar
+TV de tubo: imagem, pesada, antiga, tela, caixa
+Filme fotográfico: câmera, revelar, pose, rolo, negativo
+Polaroid: foto, instantânea, sacudir, câmera, papel
+View-Master: imagem, disco, 3D, olhar, alavanca
+Telegrama: mensagem, correio, urgente, curto, papel
+Plano Cruzado: dinheiro, moeda, Sarney, inflação, congelar
+Cruzeiro: dinheiro, moeda, real, antiga, inflação
+Confisco da poupança: Collor, dinheiro, banco, Zélia, bloquear
+Fita demo: banda, gravar, música, gravadora, enviar
+Bate-bate: carro, parque, choque, elétrico, bater
+Gincana: escola, prova, equipe, competir, tarefa

@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { TEMAS, lerCartas, montarBaralho, normal, placar, terminou } from '../jogo.js';
+
+const r = (time, ...res) => ({ time, cartas: res.map((x) => ({ res: x })) });
+
+test('não pode dá ponto para o outro time e pular não pontua', () => {
+  assert.deepEqual(placar([r(0, 'acertou', 'naopode', 'pulou'), r(1, 'naopode', 'acertou', 'acertou')]), [2, 3]);
+});
+
+test('partida só termina com rodadas iguais, meta batida e sem empate', () => {
+  assert.equal(terminou([r(0, 'acertou', 'acertou')], 2), false);
+  assert.equal(terminou([r(0, 'acertou', 'acertou'), r(1)], 2), true);
+  assert.equal(terminou([r(0, 'acertou'), r(1, 'acertou')], 1), false);
+  assert.equal(terminou([r(0, 'acertou'), r(1)], 0), false);
+  assert.equal(terminou([], 10), false);
+});
+
+test('baralho não repete resposta e põe as já vistas no fim', () => {
+  const c = (resposta) => ({ resposta, proibidas: [] });
+  const b = montarBaralho([[c('Pão'), c('Gato')], [c('PÃO'), c('Lua')]], new Set(['gato']));
+  assert.equal(b.length, 3);
+  assert.equal(b[2].resposta, 'Gato');
+});
+
+for (const { id } of TEMAS) {
+  test(`cartas de ${id}: 5 proibidas, sem repetição`, () => {
+    const cartas = lerCartas(readFileSync(new URL(`../cartas/${id}.txt`, import.meta.url), 'utf8'));
+    assert.ok(cartas.length >= 100);
+    const vistas = new Set();
+    for (const { resposta, proibidas } of cartas) {
+      assert.ok(resposta && !vistas.has(normal(resposta)), `resposta vazia ou repetida: ${resposta}`);
+      vistas.add(normal(resposta));
+      assert.equal(proibidas.length, 5, resposta);
+      assert.equal(new Set(proibidas.map(normal)).size, 5, `proibida repetida: ${resposta}`);
+      assert.ok(proibidas.every((p) => p && normal(p) !== normal(resposta)), resposta);
+    }
+  });
+}

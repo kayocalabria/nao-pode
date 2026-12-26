@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sala do Não Pode</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#2b2e33">
+  <link rel="icon" href="icone.svg" type="image/svg+xml">
+  <link rel="preload" href="fontes/overpass-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="estilo.css">
+  <script type="module" src="entrar.js"></script>
+</head>
+<body class="convidado" data-tela="codigo">
+  <svg hidden>
+    <symbol id="i-proibido" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.600 5.600l12.800 12.800"/></symbol>
+    <symbol id="i-desfazer" viewBox="0 0 24 24"><path d="M9 5L4 10l5 5M4 10h10a5.500 5.500 0 0 1 0 11h-3"/></symbol>
+  </svg>
+  <main>
+    <section id="codigo" class="tela" hidden>
+      <div class="centro">
+        <h1 tabindex="-1">Entrar na sala</h1>
+        <p id="codigo-texto">Digite o código que aparece no aparelho principal.</p>
+        <form id="form-codigo" action="entrar.html">
+          <label class="so-leitor" for="campo">Código da sala</label>
+          <input id="campo" name="sala" class="campo-codigo" maxlength="4" minlength="4" pattern="[A-Za-z0-9]{4}" title="Quatro letras ou números" required autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go">
+          <button class="placa verde">Entrar</button>
+        </form>
+      </div>
+      <div class="acoes"><a class="placa clara" href="./">Ir para o jogo</a></div>
+    </section>
+
+    <section id="papel" class="tela" hidden>
+      <div class="centro">
+        <h1 tabindex="-1">Quem é você?</h1>
+        <p>O líder aperta “Não pode!” quando o outro time fala uma palavra proibida.</p>
+      </div>
+      <div class="acoes">
+        <button class="papel azul" data-papel="0"><span></span><small></small></button>
+        <button class="papel amarelo" data-papel="1"><span></span><small></small></button>
+        <button class="placa clara" data-papel="ver">Só ver o placar</button>
+      </div>
+    </section>
+
+    <section id="ranking" class="tela" hidden>
+      <div class="centro">
+        <h1 tabindex="-1" id="ranking-titulo"></h1>
+        <ol class="ranking" id="ranking-lista">
+          <li class="azul"><i></i><span></span><b></b></li>
+          <li class="amarelo"><i></i><span></span><b></b></li>
+        </ol>
+        <p id="ranking-texto"></p>
+      </div>
+      <div class="acoes">
+        <button class="placa preta" data-desfazer><svg><use href="#i-desfazer"/></svg>Desfazer meu “Não pode”</button>
+        <button class="placa clara" id="trocar"></button>
+      </div>
+    </section>
+
+    <section id="botao" class="tela do-time" hidden>
+      <h1 class="so-leitor" tabindex="-1">O outro time está jogando</h1>
+      <button class="placa vermelha gigante" id="naopode"><svg aria-hidden="true"><use href="#i-proibido"/></svg>Não pode!</button>
+      <button class="placa clara" data-desfazer><svg><use href="#i-desfazer"/></svg>Desfazer</button>
+    </section>
+  </main>
+  <p id="aviso" class="aviso" role="status"></p>
+</body>
+</html>

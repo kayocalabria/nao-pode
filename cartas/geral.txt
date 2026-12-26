@@ -1,0 +1,507 @@
+Boliche: pista, bola, pino, derrubar, esporte
+Relógio: tempo, hora, pulso, ponteiro, digital
+Gato: felino, miau, bigode, rato, animal
+Cachorro: latir, pet, osso, animal, filhote
+Pizza: mussarela, fatia, forno, massa, queijo
+Hambúrguer: pão, carne, lanchonete, sanduíche, queijo
+Avião: voar, aeroporto, asa, piloto, viagem
+Bicicleta: pedal, roda, ciclista, guidão, corrida
+Futebol: bola, gol, campo, jogador, time
+Basquete: cesta, quadra, bola, nba, jogador
+Tênis: raquete, quadra, saque, rede, esporte
+Natação: água, piscina, nadar, olimpíada, esporte
+Leão: selvagem, juba, áfrica, rei, animal
+Elefante: tromba, grande, áfrica, presa, animal
+Girafa: pescoço, alta, manchas, áfrica, animal
+Tubarão: mar, dente, peixe, predador, nadar
+Golfinho: mar, inteligente, nadar, peixe, mamífero
+Abacaxi: fruta, coroa, doce, amarelo, casca
+Banana: fruta, amarela, macaco, casca, cacho
+Morango: vermelho, fruta, doce, semente, bolo
+Café: bebida, manhã, xícara, quente, cafeína
+Chocolate: cacau, doce, barra, bombom, sobremesa
+Sorvete: frio, casquinha, verão, sabor, doce
+Bolo: aniversário, fatia, doce, cobertura, forno
+Escola: aluno, professor, aula, estudo, sala
+Hospital: médico, doença, enfermeiro, paciente, saúde
+Supermercado: compras, carrinho, caixa, produtos, mercado
+Praia: mar, areia, sol, verão, ondas
+Montanha: alta, escalar, pico, rocha, natureza
+Parque: árvore, lazer, brincar, grama, passeio
+Biblioteca: livro, leitura, estudo, silêncio, empréstimo
+Médico: hospital, paciente, saúde, consulta, doença
+Professor: escola, aula, aluno, ensinar, quadro
+Bombeiro: fogo, incêndio, mangueira, resgate, farda
+Policial: prisão, crime, farda, viatura, segurança
+Advogado: lei, tribunal, juiz, processo, defesa
+Cozinheiro: restaurante, comida, receita, cozinha, chef
+Cantor: música, show, microfone, palco, voz
+Neymar: futebol, brasil, psg, jogador, seleção
+Pelé: rei, futebol, brasil, santos, jogador
+Michael jackson: música, dança, pop, cantor, thriller
+Elvis presley: rock, cantor, rei, música, estados unidos
+Harry potter: bruxo, magia, hogwarts, varinha, livro
+Batman: morcego, gotham, herói, coringa, dc
+Superman: kripton, voar, herói, capa, dc
+Homem-aranha: teia, marvel, herói, aranha, peter
+Shrek: ogro, pântano, burro, animação, verde
+Mickey: disney, rato, minnie, desenho, orelhas
+Simpsons: homer, bart, família, desenho, amarelo
+Chaves: vila, quico, seu madruga, seriado, méxico
+Netflix: filmes, séries, streaming, assinatura, tv
+Youtube: vídeo, canal, inscritos, internet, criador
+Whatsapp: mensagem, celular, conversa, grupo, aplicativo
+Instagram: foto, seguidor, rede, story, postagem
+Celular: telefone, ligação, smartphone, aplicativo, toque
+Computador: teclado, monitor, internet, mouse, pc
+Televisão: canal, controle, tela, programa, tv
+Geladeira: frio, cozinha, alimento, freezer, porta
+Micro-ondas: aquecer, cozinha, comida, forno, prato
+Fogão: panela, cozinha, gás, boca, comida
+Carro: volante, motor, roda, dirigir, veículo
+Ônibus: passageiro, transporte, ponto, coletivo, motorista
+Trem: trilho, estação, vagão, transporte, ferrovia
+Barco: água, navegar, mar, embarcação, porto
+Semáforo: trânsito, verde, vermelho, sinal, carro
+Lâmpada: luz, energia, iluminar, teto, elétrica
+Óculos: visão, lente, enxergar, grau, armação
+Escova de dentes: pasta, banheiro, higiene, boca, dentes
+Sabonete: banho, limpeza, espuma, cheiro, banheiro
+Travesseiro: cama, dormir, cabeça, sono, quarto
+Cobertor: frio, cama, dormir, quente, manta
+Violão: cordas, música, tocar, instrumento, acústico
+Piano: teclas, música, instrumento, concerto, tocar
+Guitarra: rock, cordas, amplificador, música, instrumento
+Bateria: tambor, ritmo, baqueta, música, instrumento
+Livro: leitura, página, autor, capítulo, biblioteca
+Jornal: notícia, papel, reportagem, manchete, impresso
+Mapa: localização, país, caminho, geografia, rota
+Dinheiro: nota, moeda, banco, pagamento, valor
+Banco: conta, dinheiro, empréstimo, agência, financeiro
+Pirata: navio, tesouro, mar, gancho, ilha
+Rei: coroa, trono, castelo, monarca, rainha
+Rainha: coroa, rei, trono, monarquia, castelo
+Dinossauro: extinto, pré-histórico, fóssil, réptil, tiranossauro
+Robô: máquina, inteligência, automático, tecnologia, metal
+Alienígena: espaço, et, planeta, nave, extraterrestre
+Lua: noite, satélite, espaço, cheia, terra
+Sol: calor, estrela, luz, dia, céu
+Estrela: céu, espaço, brilho, noite, astro
+Arco-íris: cores, chuva, céu, sol, sete
+Vulcão: lava, erupção, montanha, fogo, magma
+Deserto: areia, calor, seco, dunas, saara
+Floresta: árvores, mata, natureza, selva, verde
+Amazônia: floresta, brasil, rio, selva, norte
+Torre eiffel: paris, frança, monumento, turismo, ferro
+Cristo redentor: rio, janeiro, estátua, braços, monumento
+Big ben: londres, relógio, inglaterra, torre, turismo
+Disney: parque, mickey, animação, orlando, personagens
+Coca-cola: refrigerante, bebida, lata, gás, vermelho
+Mcdonald's: fast food, hambúrguer, batata, lanche, mcdonald
+Nutella: avelã, creme, pão, doce, chocolate
+Abelha: mel, colmeia, ferrão, inseto, rainha
+Formiga: inseto, trabalho, colônia, pequena, açúcar
+Borboleta: lagarta, asa, inseto, colorida, voar
+Aranha: teia, oito, patas, inseto, veneno
+Cobra: réptil, veneno, rastejar, picada, serpente
+Sapo: pular, lagoa, anfíbio, verde, coaxar
+Pinguim: gelo, antártida, ave, preto, branco
+Canguru: austrália, bolsa, saltar, mamífero, filhote
+Zebra: listras, áfrica, preto, branco, animal
+Urso: peludo, mel, floresta, animal, hibernar
+Lasanha: massa, queijo, forno, molho, camadas
+Pastel: frito, feira, recheio, massa, caldo
+Coxinha: frango, salgado, massa, lanche, frita
+Feijoada: feijão, porco, arroz, brasil, almoço
+Churrasco: carne, espeto, grelha, assar, picanha
+Sushi: japonês, peixe, arroz, algas, hashi
+Taco: méxico, tortilha, recheio, pimenta, comida
+Panqueca: massa, café, manhã, recheio, doce
+Pipoca: milho, cinema, estourar, manteiga, balde
+Donut: rosquinha, doce, cobertura, furo, açúcar
+Motorista: dirigir, carro, trânsito, volante, veículo
+Arquiteto: projeto, casa, planta, construção, prédio
+Engenheiro: obra, cálculo, projeto, construção, técnico
+Dentista: dente, consultório, cárie, sorriso, broca
+Psicólogo: terapia, mente, paciente, consulta, emoção
+Jornalista: notícia, reportagem, entrevista, tv, imprensa
+Ator: filme, teatro, personagem, cena, cinema
+Padeiro: pão, padaria, massa, forno, manhã
+Veterinário: animal, pet, clínica, cachorro, gato
+Mecânico: oficina, motor, carro, conserto, peça
+Castelo: rei, rainha, torre, medieval, muralha
+Aquário: peixe, água, vidro, marinho, tanque
+Zoológico: animais, jaula, passeio, selvagem, visita
+Farmácia: remédio, medicamento, receita, saúde, balcão
+Aeroporto: avião, embarque, voo, terminal, passageiro
+Estádio: torcida, jogo, arquibancada, campo, futebol
+Restaurante: comida, cardápio, garçom, mesa, jantar
+Hotel: quarto, viagem, hospede, reserva, recepção
+Academia: exercício, musculação, peso, treino, fitness
+Igreja: missa, religião, templo, fé, padre
+Albert einstein: física, relatividade, cientista, gênio, alemanha
+Leonardo da vinci: mona lisa, pintor, renascimento, arte, italiano
+Messi: argentina, futebol, barcelona, craque, jogador
+Cristiano ronaldo: portugal, futebol, craque, jogador, gols
+Oprah winfrey: tv, apresentadora, entrevista, estados unidos, programa
+Taylor swift: cantora, pop, música, show, álbum
+Beyoncé: cantora, show, música, pop, diva
+Walt disney: mickey, animação, empresa, desenho, criador
+Steve jobs: apple, iphone, tecnologia, empreendedor, mac
+Bill gates: microsoft, windows, empresário, tecnologia, bilionário
+Friends: série, nova york, ross, rachel, sitcom
+Breaking bad: walter, metanfetamina, série, jesse, crime
+Game of thrones: dragão, trono, série, reino, guerra
+Star wars: jedi, luke, sabre, força, galáxia
+Homem de ferro: marvel, armadura, tony, herói, milionário
+Hulk: verde, forte, marvel, raiva, gigante
+Frozen: elsa, animação, gelo, disney, irmã
+Toy story: woody, buzz, brinquedo, animação, disney
+Pokémon: pikachu, treinador, monstro, anime, batalha
+Dragon ball: goku, anime, esferas, saiyajin, vegeta
+Tablet: tela, toque, aplicativo, eletrônico, dispositivo
+Impressora: papel, tinta, documento, imprimir, escritório
+Câmera: foto, lente, imagem, filmar, flash
+Fone de ouvido: música, ouvir, áudio, bluetooth, som
+Mala: viagem, rodas, bagagem, aeroporto, roupa
+Guarda-chuva: chuva, água, abrir, tempo, proteção
+Mochila: escola, costas, livro, alça, transportar
+Tesoura: cortar, papel, lâmina, escola, objeto
+Martelo: prego, ferramenta, bater, construção, obra
+Chave: porta, fechadura, abrir, metal, casa
+Xadrez: rei, tabuleiro, peça, xeque, jogo
+Dominó: peças, jogo, mesa, pontos, sequência
+Baralho: carta, naipe, jogo, ás, embaralhar
+Bingo: número, cartela, sorteio, prêmio, jogo
+Sinuca: taco, mesa, bola, caçapa, jogo
+Surfe: onda, prancha, mar, praia, esporte
+Vôlei: rede, quadra, bola, saque, time
+Handebol: bola, quadra, gol, mão, esporte
+Skate: rodas, manobra, praça, prancha, esporte
+Xbox: videogame, microsoft, controle, console, jogo
+Nuvem: céu, chuva, branca, clima, ar
+Trovão: raio, tempestade, barulho, chuva, céu
+Cachoeira: água, queda, rio, natureza, pedra
+Ilha: mar, terra, praia, oceano, isolada
+Caverna: rocha, escura, subterrânea, gruta, exploração
+Rio: água, corrente, ponte, nascente, margem
+Oceano: mar, água, onda, profundo, azul
+Neve: frio, branca, inverno, gelo, cair
+Furacão: vento, tempestade, destruição, clima, ciclone
+Terremoto: terra, tremor, abalo, desastre, sismo
+Amor: paixão, coração, romance, casal, sentimento
+Amizade: amigo, confiança, companhia, relação, carinho
+Felicidade: alegria, sorriso, emoção, contente, bem-estar
+Medo: assustado, pavor, emoção, perigo, terror
+Sonho: dormir, noite, imaginação, pesadelo, descanso
+Segredo: contar, escondido, confidencial, revelar, mistério
+Sorte: azar, acaso, ganhar, destino, fortuna
+Mentira: verdade, enganar, falso, inventar, fraude
+Justiça: lei, juiz, tribunal, direito, correto
+Liberdade: livre, prisão, escolha, direito, independência
+Jacaré: réptil, rio, dentes, pantanal, animal
+Hipopótamo: áfrica, água, grande, mamífero, animal
+Rinoceronte: chifre, áfrica, grande, selvagem, animal
+Coruja: noite, ave, voar, olhos, sábia
+Papagaio: ave, falar, pena, bico, colorido
+Avestruz: ave, correr, grande, pescoço, áfrica
+Camaleão: cor, réptil, mudar, língua, animal
+Lobo: matilha, selvagem, lua, canino, animal
+Raposa: astuta, cauda, selvagem, animal, laranja
+Panda: china, urso, preto, branco, bambu
+Melancia: fruta, vermelha, semente, casca, verão
+Laranja: fruta, suco, cítrica, casca, vitamina
+Uva: vinho, cacho, fruta, roxa, semente
+Manga: fruta, amarela, caroço, doce, árvore
+Kiwi: fruta, verde, semente, peludo, cítrico
+Açaí: roxo, fruta, pará, creme, tigela
+Brigadeiro: chocolate, doce, festa, leite, granulado
+Pudim: leite, doce, calda, sobremesa, ovo
+Torta: fatia, recheio, doce, massa, sobremesa
+Risoto: arroz, italiano, cremoso, prato, queijo
+Piloto: avião, voar, cockpit, aeronave, comandar
+Astronauta: espaço, foguete, lua, nasa, missão
+Cientista: pesquisa, laboratório, experimento, ciência, estudo
+Fotógrafo: câmera, imagem, foto, lente, flash
+Garçom: restaurante, mesa, pedido, comida, atender
+Fazendeiro: fazenda, gado, plantação, campo, agricultura
+Pescador: peixe, vara, mar, rio, isca
+Eletricista: energia, fio, tomada, instalação, choque
+Programador: código, computador, software, sistema, desenvolver
+Designer: criar, arte, layout, gráfico, projeto
+Pirâmide: egito, faraó, monumento, deserto, antiga
+Coliseu: roma, italia, arena, gladiador, monumento
+Muralha da china: china, monumento, extensa, turismo, história
+Taj mahal: índia, monumento, branco, mausoléu, turismo
+Museu: arte, exposição, história, visita, obras
+Shopping: loja, compras, praça, alimentação, mall
+Padaria: pão, café, forno, manhã, bolo
+Posto de gasolina: combustível, carro, abastecer, bomba, tanque
+Universidade: faculdade, curso, aluno, professor, ensino
+Prefeitura: cidade, prefeito, governo, municipal, administração
+Mario: nintendo, encanador, luigi, videogame, princesa
+Sonic: azul, correr, sega, videogame, ouriço
+Pac-man: fantasma, amarelo, videogame, labirinto, comer
+Lara croft: tomb raider, aventura, videogame, arqueóloga, explorar
+Kratos: god of war, videogame, esparta, guerreiro, mitologia
+Minions: amarelo, animação, gru, filme, personagem
+Pica-pau: desenho, ave, madeira, bico, animação
+Tom e jerry: gato, rato, desenho, perseguição, animação
+Popeye: espinafre, marinheiro, desenho, força, olívia
+Pantera cor-de-rosa: rosa, desenho, animação, detetive, personagem
+Amazon: compras, online, entrega, e-commerce, empresa
+Google: busca, internet, pesquisa, empresa, site
+Facebook: rede, social, postagem, meta, amigos
+Spotify: música, playlist, streaming, áudio, ouvir
+Tiktok: vídeo, curto, rede, social, dança
+Iphone: apple, celular, ios, smartphone, telefone
+Android: google, celular, sistema, smartphone, aplicativo
+Pendrive: usb, arquivo, memória, computador, armazenar
+Roteador: internet, wi-fi, rede, sinal, conexão
+Drone: voar, controle, câmera, aéreo, remoto
+Bolinha de gude: jogo, vidro, criança, esfera, brincadeira
+Pipa: vento, linha, voar, céu, brincadeira
+Ioiô: brinquedo, linha, subir, descer, mão
+Bambolê: cintura, aro, girar, brincadeira, plástico
+Quebra-cabeça: peças, montar, imagem, jogo, encaixe
+Dama: tabuleiro, peças, jogo, preto, branco
+Uno: carta, cores, jogo, baralho, número
+Pega-varetas: varetas, jogo, mesa, cores, habilidade
+Amarelinha: pular, chão, quadrados, criança, brincadeira
+Esconde-esconde: procurar, criança, brincadeira, contar, esconder
+Bússola: norte, direção, mapa, orientação, agulha
+Binóculo: longe, lente, observar, visão, ampliar
+Lupa: aumentar, lente, detalhe, vidro, observar
+Cofre: dinheiro, segurança, senha, guardar, valor
+Algema: polícia, prisão, pulso, metal, detenção
+Apito: som, árbitro, assoprar, esporte, sinal
+Capacete: proteção, moto, cabeça, segurança, equipamento
+Colete: roupa, proteção, segurança, vestir, uniforme
+Escudo: proteção, guerreiro, defesa, armadura, batalha
+Foguete: espaço, lançamento, nasa, missão, astronauta
+Satélite: órbita, espaço, comunicação, terra, lua
+Cometa: espaço, cauda, astro, céu, gelo
+Galáxia: estrelas, universo, espaço, via láctea, cosmos
+Planeta: órbita, espaço, sol, astro, sistema
+Buraco negro: gravidade, espaço, luz, universo, astronomia
+Aurora boreal: luzes, céu, polos, colorida, norte
+Eclipse: sol, lua, sombra, astro, céu
+Meteoro: espaço, rocha, céu, queda, astronomia
+Via láctea: galáxia, estrelas, espaço, universo, cosmos
+Coragem: medo, enfrentar, bravura, ousadia, valente
+Paciência: esperar, calma, tempo, tranquilidade, tolerância
+Orgulho: ego, vaidade, satisfação, arrogância, autoestima
+Inveja: ciúme, desejar, outro, sentimento, comparação
+Gratidão: obrigado, reconhecimento, apreço, agradecer, gentileza
+Esperança: futuro, otimismo, sonho, fé, expectativa
+Saudade: falta, lembrança, distância, pessoa, sentimento
+Confiança: acreditar, segurança, relação, lealdade, certeza
+Respeito: educação, consideração, valorizar, pessoa, atitude
+Solidariedade: ajuda, apoio, empatia, generosidade, união
+Abajur: luz, lâmpada, quarto, mesa, iluminação
+Elevador: andar, prédio, subir, descer, botão
+Escada: degrau, subir, descer, andar, prédio
+Varanda: apartamento, sacada, vista, casa, exterior
+Garagem: carro, estacionar, portão, veículo, casa
+Portão: entrada, casa, abrir, fechar, grade
+Janela: vidro, abrir, casa, ventilação, cortina
+Cortina: janela, tecido, privacidade, quarto, sol
+Sofá: sala, sentar, almofada, móvel, conforto
+Poltrona: cadeira, conforto, sentar, móvel, descanso
+Colchão: cama, dormir, espuma, quarto, sono
+Armário: roupa, guardar, porta, móvel, quarto
+Gaveta: armário, abrir, guardar, móvel, objetos
+Esponja: lavar, cozinha, limpeza, detergente, prato
+Balde: água, limpeza, plástico, encher, chão
+Vassoura: varrer, limpeza, chão, sujeira, casa
+Rodo: água, chão, limpeza, secar, piso
+Aspirador: poeira, limpeza, sucção, casa, aparelho
+Ferro de passar: roupa, calor, passar, amassada, tábua
+Máquina de lavar: roupa, sabão, lavar, tambor, água
+Camiseta: roupa, manga, vestir, algodão, corpo
+Calça: roupa, perna, jeans, vestir, bolso
+Shorts: roupa, verão, perna, curto, vestir
+Vestido: roupa, feminino, saia, moda, vestir
+Meia: pé, sapato, roupa, par, vestir
+Chinelo: pé, borracha, calçado, praia, andar
+Bota: calçado, couro, pé, cano, moda
+Boné: cabeça, aba, acessório, sol, vestir
+Gravata: camisa, social, pescoço, tern0, acessório
+Anel: dedo, joia, casamento, ouro, acessório
+Pulseira: braço, joia, acessório, pulso, ornamento
+Colar: pescoço, joia, acessório, pingente, ornamento
+Perfume: cheiro, fragrância, vidro, spray, aroma
+Maquiagem: rosto, beleza, batom, cosmético, produto
+Batom: lábios, maquiagem, cor, cosmético, beleza
+Shampoo: cabelo, banho, lavar, frasco, higiene
+Condicionador: cabelo, banho, shampoo, hidratação, higiene
+Toalha: banho, secar, tecido, corpo, água
+Pente: cabelo, arrumar, dentes, pentear, beleza
+Secador: cabelo, ar, quente, beleza, aparelho
+Fogueteiro: fogos, festa, explosão, artifício, comemoração
+Palhaço: circo, nariz, maquiagem, risada, engraçado
+Mágico: truque, ilusão, cartola, show, mágica
+Acrobata: circo, equilíbrio, salto, espetáculo, corpo
+Dançarino: dança, palco, música, coreografia, movimento
+Dj: música, festa, pickup, eletrônica, som
+Apresentador: tv, programa, audiência, palco, microfone
+Youtuber: vídeo, canal, internet, inscritos, criador
+Streamer: live, internet, transmissão, jogo, audiência
+Influenciador: rede, social, seguidores, postagem, conteúdo
+Lanterna: luz, pilha, escuro, iluminar, mão
+Pilha: energia, bateria, aparelho, elétrico, carga
+Tomada: energia, plugue, parede, eletricidade, fio
+Extensão: tomada, fio, energia, cabo, elétrica
+Carregador: celular, bateria, energia, cabo, tomada
+Controle remoto: tv, botão, canal, pilha, distância
+Ventilador: ar, pás, calor, refrescar, aparelho
+Ar-condicionado: frio, temperatura, ar, refrigerar, aparelho
+Aquecedor: calor, temperatura, frio, aparelho, esquentar
+Liquidificador: cozinha, bebida, lâmina, misturar, aparelho
+Bule: café, chá, cozinha, servir, recipiente
+Xícara: café, chá, bebida, alça, louça
+Caneca: bebida, alça, café, recipiente, louça
+Prato: comida, mesa, refeição, louça, servir
+Garfo: talher, comer, mesa, dentes, refeição
+Faca: cortar, talher, lâmina, cozinha, afiada
+Colher: talher, sopa, comer, mesa, refeição
+Panela: cozinhar, fogão, comida, tampa, cozinha
+Frigideira: fogão, fritar, cozinha, óleo, panela
+Tábua de corte: cozinha, faca, cortar, madeira, alimento
+Carta: correio, envelope, mensagem, papel, escrever
+Selo: correio, carta, envelope, coleção, postagem
+Envelope: carta, papel, correio, fechar, mensagem
+Caderno: escrever, folhas, escola, anotação, espiral
+Borracha: apagar, lápis, escola, erro, escrita
+Régua: medir, escola, linha, centímetro, plástico
+Marcador: texto, caneta, destacar, cor, escrita
+Grampeador: papel, grampo, escritório, juntar, metal
+Clips: papel, metal, prender, escritório, documento
+Calculadora: número, conta, matemática, botão, cálculo
+Desfile: moda, passarela, roupa, modelo, evento
+Casamento: noivos, aliança, cerimônia, festa, união
+Formatura: diploma, faculdade, beca, cerimônia, aluno
+Aniversário: bolo, vela, festa, presente, idade
+Carnaval: samba, fantasia, desfile, festa, bloco
+Halloween: abóbora, fantasia, doces, terror, outubro
+Natal: papai noel, presente, árvore, dezembro, ceia
+Páscoa: coelho, ovo, chocolate, feriado, celebração
+Reveillon: ano, fogos, contagem, festa, meia-noite
+Lua de mel: casamento, viagem, casal, romântico, noivos
+Festa junina: quadrilha, fogueira, milho, caipira, balão
+Pão de queijo: Minas, massa, café, quente, polvilho
+Tapioca: goma, frigideira, recheio, Nordeste, branca
+Cuscuz: milho, Nordeste, amarelo, vapor, manhã
+Farofa: farinha, churrasco, mandioca, seca, praia
+Pamonha: milho, palha, carro, Piracicaba, doce
+Paçoca: amendoim, doce, festa junina, esfarelar, rolha
+Rapadura: cana, doce, dura, mole, Nordeste
+Caldo de cana: feira, pastel, moer, garapa, bebida
+Chimarrão: gaúcho, erva, quente, cuia, mate
+Vatapá: Bahia, dendê, camarão, acarajé, comida
+Acarajé: Bahia, dendê, camarão, baiana, frito
+Misto-quente: presunto, queijo, pão, chapa, lanche
+Miojo: três minutos, macarrão, tempero, estudante, pacote
+Marmita: comida, trabalho, levar, pote, almoço
+Rodízio: pizza, carne, servir, à vontade, restaurante
+Delivery: entrega, comida, moto, aplicativo, casa
+Motoboy: entrega, moto, capacete, trânsito, pizza
+Camelô: rua, vender, barato, fiscal, barraca
+Feira: barraca, fruta, rua, pastel, semana
+Fila: esperar, banco, atrás, pessoas, ordem
+Elevador lotado: andar, apertado, botão, subir, gente
+Engarrafamento: carro, trânsito, parado, buzina, horário
+Pedágio: estrada, pagar, carro, cancela, rodovia
+Lombada: carro, devagar, rua, quebra-molas, passar
+Buraco na rua: asfalto, pneu, carro, cair, prefeitura
+Vaga de estacionamento: carro, parar, shopping, procurar, baliza
+Baliza: carro, estacionar, cone, prova, ré
+Autoescola: dirigir, carteira, aula, instrutor, prova
+Carona: carro, levar, amigo, estrada, dedo
+Pneu furado: carro, trocar, estepe, macaco, prego
+Mala extraviada: aeroporto, perder, avião, esteira, viagem
+Passaporte: viajar, país, carimbo, documento, aeroporto
+Turista: viajar, foto, passeio, mapa, conhecer
+Mochilão: viajar, costas, Europa, barato, hostel
+Acampamento: barraca, dormir, mato, fogueira, natureza
+Pescaria: peixe, vara, rio, isca, anzol
+Piquenique: toalha, parque, cesta, grama, comida
+Protetor solar: praia, pele, passar, fator, queimar
+Castelo de areia: praia, construir, balde, criança, mar
+Caça ao tesouro: mapa, pirata, pista, procurar, ouro
+Dança das cadeiras: música, sentar, festa, parar, roda
+Telefone sem fio: ouvido, frase, passar, brincadeira, errado
+Pique-pega: correr, encostar, criança, brincadeira, fugir
+Cabra-cega: olho, venda, brincadeira, pegar, tatear
+Cabo de guerra: corda, puxar, força, time, lado
+Queimada: bola, acertar, escola, time, brincadeira
+Guerra de travesseiro: pena, quarto, bater, pijama, cama
+Festa do pijama: dormir, amigas, noite, casa, roupa
+Amigo secreto: presente, Natal, sorteio, papel, trocar
+Festa surpresa: aniversário, esconder, gritar, luz, amigos
+Parabéns: aniversário, cantar, bolo, vela, palmas
+Vela: bolo, acender, fogo, cera, assoprar
+Chá de bebê: grávida, fralda, presente, festa, sexo
+Madrinha: casamento, batizado, afilhado, vestido, altar
+Buquê: noiva, flor, jogar, casamento, solteira
+Karaokê: cantar, música, microfone, desafinar, tela
+Selfie: foto, celular, sozinho, câmera, braço
+Áudio de cinco minutos: WhatsApp, ouvir, longo, mensagem, voz
+Grupo da família: WhatsApp, tia, bom dia, mensagem, sair
+Figurinha do WhatsApp: mensagem, enviar, engraçada, imagem, sticker
+Modo avião: celular, desligar, voo, internet, sinal
+Bateria fraca: celular, carregar, acabar, tomada, porcentagem
+Tela rachada: celular, cair, vidro, quebrar, película
+Pix: dinheiro, transferir, banco, chave, celular
+Boleto: pagar, código de barras, vencer, banco, conta
+Cartão de crédito: pagar, fatura, limite, compra, banco
+Décimo terceiro: salário, dezembro, fim de ano, dinheiro, trabalho
+Black Friday: desconto, novembro, compra, promoção, loja
+Loteria: número, ganhar, milhões, aposta, Mega-Sena
+Vaquinha: dinheiro, juntar, amigos, ajudar, dividir
+Entrevista de emprego: trabalho, currículo, vaga, contratar, pergunta
+Reunião: trabalho, sala, e-mail, falar, chefe
+Home office: trabalho, casa, computador, pijama, remoto
+Férias: descanso, viajar, trabalho, trinta, escola
+Segunda-feira: semana, começo, domingo, trabalho, preguiça
+Horário de verão: relógio, adiantar, hora, governo, luz
+Ano bissexto: fevereiro, 29, quatro, calendário, dia
+Vestibular: prova, faculdade, estudar, passar, Enem
+Cola: prova, papel, grudar, escola, copiar
+Recreio: escola, lanche, sinal, brincar, intervalo
+Boletim: nota, escola, pais, vermelha, bimestre
+Bronca: gritar, mãe, brigar, errado, chefe
+Cócegas: rir, pé, barriga, mão, sentir
+Soluço: respirar, susto, água, garganta, parar
+Espirro: nariz, saúde, gripe, atchim, poeira
+Bocejo: boca, sono, abrir, contagioso, cansado
+Pesadelo: dormir, sonho, medo, acordar, noite
+Mau hálito: boca, cheiro, dente, bala, falar
+Chulé: pé, cheiro, tênis, meia, feio
+Careca: cabelo, cabeça, lisa, perder, homem
+Bigode: pelo, boca, homem, barba, lábio
+Sobrancelha: olho, pelo, pinça, rosto, desenhar
+Umbigo: barriga, buraco, cordão, nascer, meio
+Cotovelo: braço, dobrar, dor, meio, osso
+Vacina: agulha, braço, gotinha, doença, dose
+Injeção: agulha, bunda, dor, seringa, enfermeira
+Gesso: quebrar, braço, osso, branco, assinar
+Barata: inseto, chinelo, nojo, voar, esgoto
+Pernilongo: picar, noite, zumbido, sangue, coçar
+Capivara: rio, roedor, animal, grande, parque
+Tamanduá: formiga, língua, animal, focinho, abraço
+Bicho-preguiça: lento, árvore, animal, unha, devagar
+Vira-lata caramelo: cachorro, rua, cor, brasileiro, meme
+Bem-te-vi: pássaro, cantar, amarelo, voar, nome
+Pombo: praça, ave, sujeira, milho, cinza
+Lobisomem: lua cheia, homem, pelo, monstro, uivar
+Saci: perna, gorro, cachimbo, folclore, vento
+Curupira: pé, trás, floresta, folclore, cabelo
+Mula sem cabeça: fogo, folclore, padre, cavalo, pescoço
+Papai Noel: Natal, presente, barba, vermelho, trenó
+Fada do dente: moeda, travesseiro, cair, criança, trocar
+Sereia: mar, peixe, cauda, cantar, mulher
+Múmia: Egito, faixa, morto, pirâmide, enrolado
+Vampiro: sangue, dente, morder, morcego, alho
+Fantasma: lençol, morto, assustar, casa, branco
+Espantalho: milho, palha, corvo, plantação, boneco

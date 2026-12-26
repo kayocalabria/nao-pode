@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Não Pode: o jogo das palavras proibidas</title>
+  <meta name="description" content="Faça seu time adivinhar a palavra sem dizer nenhuma das cinco proibidas.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#ffc20e">
+  <meta name="apple-mobile-web-app-title" content="Não Pode">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icone.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icone-192.png">
+  <link rel="preload" href="fontes/overpass-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="estilo.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body data-tela="inicio">
+  <svg hidden>
+    <symbol id="i-certo" viewBox="0 0 24 24"><path d="M4 12.5l5.5 5.5L20 6.5"/></symbol>
+    <symbol id="i-proibido" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></symbol>
+    <symbol id="i-pular" viewBox="0 0 24 24"><path d="M5 5l9 7-9 7zM19 5v14"/></symbol>
+    <symbol id="i-desfazer" viewBox="0 0 24 24"><path d="M9 5L4 10l5 5M4 10h10a5.500 5.500 0 0 1 0 11h-3"/></symbol>
+    <symbol id="i-pausa" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+    <symbol id="i-voltar" viewBox="0 0 24 24"><path d="M20 12H5M11 5l-7 7 7 7"/></symbol>
+    <symbol id="i-menos" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-mais" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="mao" viewBox="0 0 64 64"><path d="M6 37l12-5 7 21-12 5a5 5 0 0 1-6-3L4 43a5 5 0 0 1 2-6z"/><path d="M17 33c6-4 8-11 8-20 0-8 11-9 13-1 1 6-1 11-2 15h14v29H32c-6 0-10-2-13-5-4-5-5-12-2-18z"/><rect x="33" y="25" width="24" height="9.500" rx="4.750"/><rect x="35" y="33.500" width="24" height="9" rx="4.500"/><rect x="34" y="42" width="23" height="8.500" rx="4.250"/><rect x="33" y="50" width="20" height="8" rx="4"/></symbol>
+    <symbol id="t-geral" viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4.5V16H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></symbol>
+    <symbol id="t-nostalgia" viewBox="0 0 24 24"><rect x="2.500" y="5" width="19" height="14" rx="2"/><circle cx="8" cy="11" r="1.800"/><circle cx="16" cy="11" r="1.800"/><path d="M7 19l1.500-3h7l1.500 3"/></symbol>
+    <symbol id="t-futebol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8l3.800 2.800-1.500 4.400H9.700l-1.500-4.400zM12 3v5M20.500 9.500l-4.700 1.300M17.300 19.300l-3-4.100M6.700 19.300l3-4.100M3.500 9.500l4.700 1.300"/></symbol>
+    <symbol id="t-geek" viewBox="0 0 24 24"><path d="M7 7h10a5 5 0 0 1 4.900 6l-.6 3a2.600 2.600 0 0 1-4.600 1L15 15H9l-1.700 2a2.600 2.600 0 0 1-4.600-1l-.6-3A5 5 0 0 1 7 7zM8 9.500v3M6.500 11h3M16 11h.01"/></symbol>
+    <symbol id="t-extremo" viewBox="0 0 24 24"><path d="M2 20L9.500 6l4 7 2.500-4 6 11zM9.500 6V2l4 1.500-4 1.500"/></symbol>
+  </svg>
+
+  <main>
+    <section id="inicio" class="tela">
+      <div class="marca">
+        <svg class="emblema" viewBox="0 0 200 200" aria-hidden="true">
+          <circle cx="100" cy="100" r="85" fill="#fff" stroke="var(--vermelho)" stroke-width="24"/>
+          <path d="M56 66h88a11 11 0 0 1 11 11v41a11 11 0 0 1-11 11h-38l-26 23v-23H56a11 11 0 0 1-11-11V77a11 11 0 0 1 11-11z" fill="var(--preto)"/>
+          <path d="M40 40l120 120" stroke="var(--vermelho)" stroke-width="22"/>
+        </svg>
+        <h1 tabindex="-1">Não Pode</h1>
+        <p>Faça seu time adivinhar a palavra sem dizer nenhuma das cinco proibidas.</p>
+      </div>
+      <div class="acoes">
+        <button class="placa verde" id="continuar" hidden>Continuar partida</button>
+        <button class="placa preta" id="nova">Nova partida</button>
+        <div class="par">
+          <button class="placa clara" data-sala>Abrir sala</button>
+          <a class="placa clara" href="entrar.html">Entrar em uma sala</a>
+        </div>
+        <button class="placa clara" id="abrir-regras">Como jogar</button>
+      </div>
+    </section>
+
+    <section id="config" class="tela" hidden>
+      <header class="barra">
+        <button class="redondo" id="config-voltar" aria-label="Voltar ao início"><svg><use href="#i-voltar"/></svg></button>
+        <h1 tabindex="-1">Nova partida</h1>
+      </header>
+      <form id="form">
+        <fieldset class="temas">
+          <legend>Temas</legend>
+          <div id="lista-temas" class="painel"></div>
+        </fieldset>
+        <div class="ajustes">
+          <fieldset>
+            <legend>Times</legend>
+            <label class="time-campo azul"><span class="so-leitor">Nome do time azul</span><input id="time0" maxlength="18" autocomplete="off" enterkeyhint="done"></label>
+            <label class="time-campo amarelo"><span class="so-leitor">Nome do time amarelo</span><input id="time1" maxlength="18" autocomplete="off" enterkeyhint="done"></label>
+          </fieldset>
+          <fieldset>
+            <legend>Tempo por rodada</legend>
+            <div class="passo">
+              <button type="button" class="redondo" id="tempo-menos" aria-label="Diminuir 15 segundos"><svg><use href="#i-menos"/></svg></button>
+              <output id="tempo" class="disco" aria-live="polite"></output>
+              <button type="button" class="redondo" id="tempo-mais" aria-label="Aumentar 15 segundos"><svg><use href="#i-mais"/></svg></button>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Pontos para vencer</legend>
+            <div class="metas" id="metas"></div>
+          </fieldset>
+          <label class="som"><span>Sons e vibração</span><input type="checkbox" id="som"></label>
+        </div>
+        <div class="rodape"><button class="placa verde" id="comecar">Começar partida</button></div>
+      </form>
+    </section>
+
+    <section id="passar" class="tela do-time" hidden>
+      <div class="placar" data-placar></div>
+      <div class="centro">
+        <h1 tabindex="-1" id="passar-titulo"></h1>
+        <p id="passar-texto"></p>
+      </div>
+      <div class="acoes">
+        <button class="placa preta" id="pronto">Estou pronto</button>
+        <button class="placa clara" data-sala>Abrir sala</button>
+      </div>
+    </section>
+
+    <section id="jogo" class="tela do-time" hidden>
+      <h1 class="so-leitor" tabindex="-1">Rodada em andamento</h1>
+      <div class="topo">
+        <div class="placar" data-placar></div>
+        <div class="relogio" role="timer" aria-label="Tempo restante">
+          <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="51" class="fundo"/><circle cx="60" cy="60" r="51" class="anel" id="anel" pathLength="1"/></svg>
+          <span id="segundos"></span>
+        </div>
+      </div>
+      <div class="mesa" id="mesa">
+        <p id="aviso" class="aviso" role="status"></p>
+        <article class="carta" id="carta" aria-live="polite">
+          <div class="alvo"><svg class="mao" aria-hidden="true"><use href="#mao"/></svg><h2 id="resposta"></h2></div>
+          <div class="vetadas"><svg class="mao" aria-hidden="true"><use href="#mao"/></svg><ul id="proibidas" aria-label="Palavras proibidas"></ul></div>
+        </article>
+      </div>
+      <div class="comandos">
+        <button class="placa verde" id="acertou"><svg><use href="#i-certo"/></svg>Acertou<kbd>A</kbd></button>
+        <button class="placa vermelha" id="naopode"><svg><use href="#i-proibido"/></svg>Não pode!<kbd>N</kbd></button>
+        <button class="placa clara" id="pular"><svg><use href="#i-pular"/></svg>Pular<kbd>P</kbd></button>
+        <button class="placa clara" id="desfazer"><svg><use href="#i-desfazer"/></svg>Desfazer<kbd>Z</kbd></button>
+        <button class="placa clara" id="pausar"><svg><use href="#i-pausa"/></svg>Pausar<kbd>Esc</kbd></button>
+      </div>
+    </section>
+
+    <section id="resumo" class="tela" hidden>
+      <header class="barra"><h1 tabindex="-1" id="resumo-titulo"></h1><button class="mini" data-sala>Abrir sala</button></header>
+      <div class="placar" data-placar></div>
+      <p class="dica" id="resumo-dica"></p>
+      <ul id="resumo-cartas" class="painel"></ul>
+      <div class="rodape">
+        <button class="placa clara" id="encerrar">Encerrar partida</button>
+        <button class="placa verde" id="seguir"></button>
+      </div>
+    </section>
+
+    <section id="fim" class="tela" hidden>
+      <div class="centro">
+        <h1 tabindex="-1" id="fim-titulo"></h1>
+        <div class="placar grande" data-placar></div>
+        <p id="fim-texto"></p>
+      </div>
+      <div class="acoes">
+        <button class="placa verde" id="revanche">Revanche</button>
+        <button class="placa clara" id="mudar">Mudar temas e regras</button>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="regras" aria-labelledby="regras-titulo">
+    <h2 id="regras-titulo">Como jogar</h2>
+    <p>Dividam-se em dois times. Em cada rodada, uma pessoa segura o celular e descreve a palavra do topo da carta para o próprio time.</p>
+    <p>Alguém do time adversário acompanha a carta por cima do ombro para fiscalizar.</p>
+    <dl>
+      <div><dt class="verde">Acertou</dt><dd>Um ponto para quem está jogando.</dd></div>
+      <div><dt class="vermelha">Não pode!</dt><dd>Falou uma palavra proibida: um ponto para o outro time.</dd></div>
+      <div><dt class="clara">Pular</dt><dd>Troca a carta e ninguém pontua.</dd></div>
+    </dl>
+    <p>Também não pode fazer mímica, imitar sons, falar em outro idioma, soletrar ou usar palavras da mesma família, como “cantar” para “cantor”.</p>
+    <p>Para fiscalizar de longe, toque em “Abrir sala”. O líder de cada time entra com o próprio celular e, na vez do adversário, ganha o botão “Não pode!”. Quem mais entrar acompanha o placar.</p>
+    <form method="dialog"><button class="placa preta">Entendi</button></form>
+  </dialog>
+
+  <dialog id="sala" aria-labelledby="sala-titulo">
+    <h2 id="sala-titulo" tabindex="-1" autofocus></h2>
+    <p id="sala-texto"></p>
+    <div id="sala-convite">
+      <svg id="sala-qr" class="qr" role="img" aria-label="QR Code para entrar na sala" shape-rendering="crispEdges"><path/></svg>
+      <p class="codigo-grande"><span class="so-leitor">Código da sala: </span><span id="sala-codigo"></span></p>
+      <ul id="sala-lideres" class="lideres" aria-live="polite"></ul>
+      <p id="sala-vendo"></p>
+    </div>
+    <form method="dialog">
+      <button class="placa verde" value="ok">Voltar ao jogo</button>
+      <button class="placa clara" value="fechar">Fechar sala</button>
+    </form>
+  </dialog>
+
+  <dialog id="maiores" aria-labelledby="maiores-titulo">
+    <h2 id="maiores-titulo">Todo mundo tem 18 anos ou mais?</h2>
+    <p>Este tema fala de bebida, sexo e outras situações adultas.</p>
+    <form method="dialog">
+      <button class="placa clara" value="nao">Deixar de fora</button>
+      <button class="placa vermelha" value="sim">Todos têm 18+</button>
+    </form>
+  </dialog>
+
+  <dialog id="pausa" aria-labelledby="pausa-titulo">
+    <h2 id="pausa-titulo">Rodada pausada</h2>
+    <p>A carta fica escondida até vocês voltarem.</p>
+    <form method="dialog">
+      <button class="placa clara" value="terminar">Terminar rodada</button>
+      <button class="placa verde" value="voltar">Continuar</button>
+    </form>
+  </dialog>
+
+  <dialog id="confirmar" aria-labelledby="confirmar-titulo">
+    <h2 id="confirmar-titulo">Encerrar a partida?</h2>
+    <p>O placar atual vira o resultado final.</p>
+    <form method="dialog">
+      <button class="placa clara" value="nao">Continuar jogando</button>
+      <button class="placa vermelha" value="sim">Encerrar</button>
+    </form>
+  </dialog>
+</body>
+</html>

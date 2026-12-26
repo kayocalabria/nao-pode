@@ -1,0 +1,59 @@
+// Regras do jogo, sem tela: tudo aqui é testado em dev/jogo.test.mjs.
+
+export const TEMAS = [
+  { id: 'geral', nome: 'Não Pode' },
+  { id: 'nostalgia', nome: 'Nostalgia anos 80 e 90' },
+  { id: 'futebol', nome: 'Futebol' },
+  { id: 'geek', nome: 'Geek' },
+  { id: 'extremo', nome: 'Desafio extremo' },
+  { id: 'maiores', nome: 'Só para maiores', adulto: true },
+];
+
+export const TEMPO = { min: 15, max: 300, passo: 15 };
+export const METAS = [10, 20, 30, 0]; // 0 = sem limite
+
+export const normal = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
+// Uma carta por linha: "Resposta: a, b, c, d, e"
+export function lerCartas(texto) {
+  return texto.split('\n').filter((l) => l.trim()).map((linha) => {
+    const i = linha.indexOf(': ');
+    return { resposta: linha.slice(0, i).trim(), proibidas: linha.slice(i + 2).split(',').map((p) => p.trim()) };
+  });
+}
+
+export function embaralhar(lista, sorteio = Math.random) {
+  const a = [...lista];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(sorteio() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// Junta os temas sem repetir resposta e deixa as cartas já vistas para o fim da pilha.
+export function montarBaralho(listas, vistas, sorteio) {
+  const unicas = new Map();
+  for (const c of listas.flat()) if (!unicas.has(normal(c.resposta))) unicas.set(normal(c.resposta), c);
+  const nova = (c) => !vistas.has(normal(c.resposta));
+  const todas = embaralhar([...unicas.values()], sorteio);
+  return [...todas.filter(nova), ...todas.filter((c) => !nova(c))];
+}
+
+// "Acertou" pontua quem joga; "não pode" pontua o adversário; pular não vale nada.
+export function placar(rodadas) {
+  const p = [0, 0];
+  for (const { time, cartas } of rodadas) {
+    for (const { res } of cartas) {
+      if (res === 'acertou') p[time]++;
+      if (res === 'naopode') p[1 - time]++;
+    }
+  }
+  return p;
+}
+
+// Só termina com os dois times tendo jogado o mesmo número de rodadas e sem empate.
+export function terminou(rodadas, meta) {
+  const [a, b] = placar(rodadas);
+  return meta > 0 && rodadas.length > 0 && rodadas.length % 2 === 0 && a !== b && Math.max(a, b) >= meta;
+}

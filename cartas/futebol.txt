@@ -1,0 +1,140 @@
+Garrincha: pernas, torto, Botafogo, drible, Mané
+Zico: Flamengo, Galinho, camisa 10, falta, Japão
+Romário: baixinho, 94, gol, Vasco, senador
+Ronaldo Fenômeno: careca, 2002, joelho, Cascão, gol
+Rivaldo: 2002, camisa 10, Palmeiras, Barcelona, canhota
+Cafu: capitão, lateral, 2002, taça, direita
+Roberto Carlos: lateral, canhota, falta, coxa, Real Madrid
+Kaká: São Paulo, Milan, Bola de Ouro, bonito, meia
+Sócrates: doutor, Corinthians, democracia, calcanhar, barba
+Taffarel: goleiro, pênalti, 94, sai que é sua, defesa
+Rogério Ceni: goleiro, São Paulo, falta, gol, técnico
+Marta: mulher, rainha, seleção, Alagoas, melhor
+Formiga: mulher, volante, Copas, seleção, inseto
+Maradona: Argentina, mão, Napoli, Pelé, drogas
+Mbappé: França, velocidade, Real Madrid, PSG, tartaruga
+Zidane: França, cabeçada, careca, Real Madrid, técnico
+Beckham: Inglaterra, falta, bonito, Victoria, cruzamento
+Ibrahimovic: Suécia, alto, arrogante, atacante, taekwondo
+Haaland: Noruega, City, loiro, gol, atacante
+Modric: Croácia, Real Madrid, meia, cabelo, Bola de Ouro
+Buffon: goleiro, Itália, Juventus, defesa, veterano
+Felipão: técnico, bigode, 2002, 7 a 1, família
+Zagallo: técnico, treze, engolir, campeão, velho lobo
+Guardiola: técnico, careca, City, Barcelona, posse
+Galvão Bueno: narrador, Globo, voz, é tetra, bem amigos
+Impedimento: posição, bandeira, linha, atacante, adiantado
+Pênalti: área, falta, marca, goleiro, cobrar
+Escanteio: canto, cobrar, bandeira, cruzamento, área
+Tiro de meta: goleiro, chutar, área, saída, bola
+Lateral: linha, mão, arremesso, campo, posição
+Falta: infração, juiz, barreira, derrubar, apito
+Barreira: falta, jogador, fila, pular, proteger
+Cartão amarelo: juiz, advertência, vermelho, cor, falta
+Cartão vermelho: expulsar, juiz, sair, amarelo, cor
+VAR: vídeo, juiz, tela, revisar, polêmica
+Juiz: apito, cartão, mãe, campo, decidir
+Bandeirinha: impedimento, linha, auxiliar, levantar, juiz
+Gandula: bola, devolver, beira, campo, buscar
+Massagista: dor, água, spray, perna, músculo
+Técnico: banco, treinar, mandar, time, demitir
+Reserva: banco, titular, entrar, substituir, esperar
+Capitão: faixa, braço, líder, time, taça
+Goleiro: luva, mão, defender, trave, gol
+Zagueiro: defesa, área, marcar, atrás, forte
+Volante: meio, marcar, defesa, carro, posição
+Centroavante: gol, atacante, área, camisa 9, posição
+Camisa 10: craque, número, Pelé, meia, melhor
+Artilheiro: gol, marcar, mais, atacante, campeonato
+Perna de pau: ruim, jogar, madeira, pirata, jogador
+Trave: gol, bola, ferro, goleiro, bater
+Rede: gol, balançar, bola, fundo, malha
+Gramado: grama, campo, verde, pisar, estádio
+Chuteira: pé, trava, calçar, jogador, sapato
+Caneleira: perna, proteger, canela, meia, chute
+Luva de goleiro: mão, agarrar, defender, segurar, proteger
+Uniforme: camisa, roupa, time, cor, vestir
+Vestiário: trocar, roupa, banho, intervalo, jogador
+Arquibancada: torcida, sentar, estádio, assistir, degrau
+Torcida organizada: gritar, bandeira, estádio, briga, uniforme
+Ola: braço, levantar, torcida, onda, estádio
+Bandeirão: torcida, grande, estádio, cobrir, pano
+Vuvuzela: barulho, África, corneta, soprar, 2010
+Sinalizador: fumaça, fogo, torcida, colorido, proibido
+Cambista: ingresso, vender, caro, ilegal, estádio
+Maracanã: Rio, estádio, final, maior, Flamengo
+Pacaembu: São Paulo, estádio, museu, Corinthians, praça
+Mineirão: Belo Horizonte, estádio, 7 a 1, Cruzeiro, Atlético
+Vila Belmiro: Santos, estádio, Pelé, peixe, caldeirão
+La Bombonera: Boca, Argentina, estádio, tremer, Buenos Aires
+Wembley: Londres, Inglaterra, estádio, final, arco
+Copa do Mundo: quatro anos, seleção, país, taça, FIFA
+Libertadores: América, taça, continental, final, Conmebol
+Champions League: Europa, música, orelhuda, clubes, final
+Brasileirão: campeonato, série A, pontos corridos, nacional, rodada
+Estadual: campeonato, Paulistão, regional, começo, ano
+Mundial de Clubes: campeão, Europa, Japão, Libertadores, título
+Rebaixamento: cair, série B, último, tabela, time
+Série B: cair, segunda, divisão, subir, acesso
+Tabela: posição, classificação, pontos, passe, lista
+Saldo de gols: diferença, desempate, marcar, sofrer, conta
+Empate: igual, placar, zero, ninguém, ponto
+Goleada: muito, gol, placar, humilhar, diferença
+7 a 1: Alemanha, Mineirão, vergonha, 2014, goleada
+Prorrogação: tempo, extra, trinta, empate, final
+Acréscimo: tempo, minuto, fim, placa, juiz
+Intervalo: quinze, meio, descanso, vestiário, pausa
+Gol contra: próprio, errado, time, zagueiro, sem querer
+Gol olímpico: escanteio, direto, curva, canto, cobrar
+Gol de placa: bonito, Pelé, homenagem, lindo, golaço
+Bicicleta: chute, costas, ar, virar, pedalar
+Voleio: chute, ar, bola, lado, Bebeto
+Carrinho: deslizar, chão, falta, roubar, perna
+Caneta: perna, bola, passar, meio, drible
+Chapéu: bola, cima, cabeça, drible, lençol
+Elástico: drible, Ronaldinho, pé, rápido, esticar
+Pedalada: drible, Robinho, perna, bola, bicicleta
+Embaixadinha: bola, pé, cair, equilibrar, repetir
+Letra: calcanhar, trás, perna, cruzar, chute
+Cavadinha: pênalti, Loco Abreu, meio, devagar, goleiro
+Frango: goleiro, erro, bola, falha, galinha
+Ponte: goleiro, voar, pular, defesa, lado
+Matada no peito: bola, dominar, amortecer, corpo, tórax
+Cabeceio: testa, cabeça, bola, alto, pular
+Contra-ataque: rápido, defesa, correr, bola, roubar
+Retranca: defesa, atrás, fechar, ônibus, time
+Pressão: atacar, sufocar, time, apertar, marcar
+Cera: tempo, enrolar, demorar, ganhar, chão
+Catimba: argentino, provocar, irritar, enrolar, malandro
+Simulação: cair, fingir, pênalti, Neymar, enganar
+Pelada: amigos, rua, churrasco, domingo, jogo
+Futsal: quadra, salão, cinco, bola, Falcão
+Futevôlei: praia, rede, areia, pé, dupla
+Society: grama sintética, alugar, amigos, sete, campo
+Golzinho: rua, chinelo, pequeno, criança, descalço
+Par ou ímpar: dedo, número, escolher, time, começar
+Várzea: amador, bairro, terra, campo, time
+Olheiro: talento, descobrir, garoto, observar, clube
+Categoria de base: jovem, garoto, formar, sub-20, clube
+Peneira: teste, garoto, clube, passar, coador
+Janela de transferência: contratar, vender, jogador, clube, prazo
+Empresário: contrato, dinheiro, jogador, negociar, agente
+Multa rescisória: contrato, pagar, sair, milhões, clube
+Concentração: hotel, véspera, jogador, dormir, foco
+Aposentadoria: parar, pendurar, idade, fim, carreira
+Álbum da Copa: figurinha, colar, Panini, trocar, completar
+Bolão: aposta, placar, amigos, dinheiro, acertar
+Cartola FC: escalar, pontuar, fantasy, time, rodada
+Mesa redonda: debate, comentarista, televisão, domingo, discutir
+Narrador: voz, gol, gritar, televisão, rádio
+Comentarista: opinião, televisão, ex-jogador, falar, narrador
+Hino do clube: cantar, música, time, torcida, letra
+Mascote: animal, símbolo, time, fantasia, bicho
+Escudo: time, camisa, símbolo, brasão, emblema
+Estrela na camisa: título, campeão, bordado, cinco, seleção
+Volta olímpica: campeão, correr, taça, campo, comemorar
+Pôster do campeão: parede, revista, foto, time, título
+Moeda do sorteio: cara, coroa, juiz, lado, começar
+Minuto de silêncio: morte, homenagem, calado, respeito, antes
+Totó: mesa, boneco, girar, pebolim, bar
+Futebol de botão: mesa, palheta, disco, brincar, dedo
