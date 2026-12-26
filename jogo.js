@@ -5,6 +5,7 @@ export const TEMAS = [
   { id: 'nostalgia', nome: 'Nostalgia anos 80 e 90' },
   { id: 'futebol', nome: 'Futebol' },
   { id: 'geek', nome: 'Geek' },
+  { id: 'biblia', nome: 'Bíblia' },
   { id: 'extremo', nome: 'Desafio extremo' },
   { id: 'maiores', nome: 'Só para maiores', adulto: true },
 ];
