@@ -47,3 +47,9 @@ export function linhaCarta({ resposta, proibidas }, resultado, { aberta = false,
   b.onclick = () => { detalhe.hidden = !detalhe.hidden; b.ariaExpanded = String(!detalhe.hidden); mudou?.(!detalhe.hidden); };
   return el('li', {}, el('div', { className: 'linha' }, b, resultado), detalhe);
 }
+
+/** Título com nome de time: a palavra mais longa define o tamanho da letra, para não quebrar no meio. */
+export function titulo(alvo, texto) {
+  alvo.textContent = texto;
+  alvo.style.setProperty('--letras', Math.max(...texto.split(/\s+/).map((p) => p.length)));
+}

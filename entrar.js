@@ -1,6 +1,6 @@
 // Celular do convidado: placar e cronômetro para todos; carta e controles para quem dá as dicas; espelho da carta e botão "Não pode!" para o juiz do time adversário.
 import { reta, FINAL } from './alerta.js';
-import { pintarCarta, ajustar, el, RES, nomeRes, pintarResultado, linhaCarta } from './carta.js';
+import { pintarCarta, ajustar, el, RES, nomeRes, pintarResultado, linhaCarta, titulo } from './carta.js';
 
 const $ = (id) => document.getElementById(id);
 const todos = (s) => document.querySelectorAll(s);
@@ -155,8 +155,8 @@ function pintar() {
   cartaNaTela = '';
 
   const [a, b] = pontos, frente = a === b ? null : a > b ? 0 : 1;
-  $('ranking-titulo').textContent = fase === 'fim' ? (frente === null ? 'Deu empate' : `Vitória: ${times[frente]}`)
-    : frente === null ? (a ? 'Tudo empatado' : 'Zero a zero') : `${times[frente]} na frente`;
+  titulo($('ranking-titulo'), fase === 'fim' ? (frente === null ? 'Deu empate' : `Vitória: ${times[frente]}`)
+    : frente === null ? (a ? 'Tudo empatado' : 'Zero a zero') : `${times[frente]} na frente`);
   for (const li of $('ranking-lista').children) {
     const i = li.classList.contains('amarelo') ? 1 : 0;
     li.children[0].textContent = pontos[i] >= pontos[1 - i] ? '1º' : '2º';
@@ -302,6 +302,15 @@ for (const b of todos('[data-time]')) {
 }
 $('so-ver').onclick = () => escolher('ver');
 $('trocar').onclick = () => { eu.time = null; eu.juiz = false; memoria.gravar(); pedir('entrar', { time: null }); pintar(); };
+// Sair libera o time e o posto de juiz; sem internet, sai do mesmo jeito.
+for (const b of todos('[data-sair]')) b.onclick = async () => {
+  const estava = typeof eu.time === 'number';
+  eu.time = null; eu.juiz = false; memoria.gravar();
+  if (estava) await Promise.race([pedir('entrar', { time: null }), new Promise((r) => setTimeout(r, 1500))]);
+  fonte?.close();
+  location.href = './';
+};
+$('nome').onkeydown = (ev) => { if (ev.key === 'Enter') ev.target.blur(); }; // fecha o teclado e mostra os times
 
 async function manterAcesa() {
   try { await navigator.wakeLock?.request('screen'); } catch { /* o navegador recusou: a tela apaga no tempo normal */ }

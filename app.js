@@ -1,7 +1,7 @@
 import { TEMAS, TEMPO, METAS, normal, lerCartas, montarBaralho, placar, terminou } from './jogo.js';
 import { sala, configurar, abrir, fechar, publicar } from './sala.js';
 import { qr } from './qr.js';
-import { pintarCarta, ajustar, icone, el, RES, nomeRes, pintarResultado, linhaCarta } from './carta.js';
+import { pintarCarta, ajustar, icone, el, RES, nomeRes, pintarResultado, linhaCarta, titulo } from './carta.js';
 import { reta, FINAL } from './alerta.js';
 
 const $ = (id) => document.getElementById(id);
@@ -15,7 +15,7 @@ const guardado = {
 const config = { times: ['Time Azul', 'Time Amarelo'], tempo: 60, meta: 20, temas: ['geral'], pular: false, permissao: true, som: true, ...guardado.ler('np-config', {}) };
 const vistas = new Set(guardado.ler('np-vistas', []));
 let eu = null; // { nome, time } de quem joga com este aparelho; null = só controla o jogo
-let partida = guardado.ler('np-partida', null); // { times, tempo, meta, temas, pular, permissao, dicas, rodadas }
+let partida = guardado.ler('np-partida', null); // { times, tempo, meta, temas, pular, permissao, dicas, rodadas, passando, andamento }
 
 // ---------- Cartas ----------
 const cartas = {};
@@ -72,6 +72,7 @@ function mostrar(tela, cor = '') {
   document.querySelector('meta[name=theme-color]').content =
     cor === '0' ? '#0b4fb3' : cor === '1' || tela === 'inicio' ? '#ffc20e' : '#2b2e33';
   $(tela).querySelector('h1').focus({ preventScroll: true });
+  if (tela !== 'inicio' && !history.state?.np) history.pushState({ np: true }, '');
   publicar();
 }
 let naTela = { times: config.times, pontos: [0, 0] }; // último placar mostrado, para a sala
@@ -88,6 +89,31 @@ function pintarPlacar() {
 function inicio() {
   $('continuar').hidden = !partida;
   mostrar('inicio');
+}
+function menu() {
+  inicio();
+  if (history.state?.np) { voltando = true; history.back(); } // gasta a entrada criada ao sair do menu
+}
+// Botão voltar do celular: fecha a janela aberta, pausa a rodada ou leva ao menu, em vez de sair do site.
+let voltando = false;
+addEventListener('popstate', () => {
+  if (!voltando) {
+    const janela = [...document.querySelectorAll('dialog[open]')].at(-1);
+    if (janela) janela.close(janela.id === 'pausa' ? 'menu' : '');
+    else if (rodada) pausar();
+    else if (document.body.dataset.tela !== 'inicio') inicio();
+  }
+  voltando = false;
+  if (document.body.dataset.tela !== 'inicio' && !history.state?.np) history.pushState({ np: true }, '');
+});
+function confirmar(texto, detalhe, sim, nao, acao) {
+  $('confirmar-titulo').textContent = texto;
+  $('confirmar-texto').textContent = detalhe;
+  $('confirmar-sim').textContent = sim;
+  $('confirmar-nao').textContent = nao;
+  $('confirmar').returnValue = '';
+  $('confirmar').onclose = () => { if ($('confirmar').returnValue === 'sim') acao(); };
+  $('confirmar').showModal();
 }
 
 // ---------- Configuração ----------
@@ -147,7 +173,11 @@ $('som').onchange = (e) => { config.som = e.target.checked; pintarConfig(); };
 [0, 1].forEach((i) => {
   $(`time${i}`).oninput = (e) => { config.times[i] = e.target.value.trim() || ['Time Azul', 'Time Amarelo'][i]; pintarConfig(); };
 });
-$('form').onsubmit = (e) => { e.preventDefault(); if (config.temas.length) novaPartida(); };
+$('form').onsubmit = (e) => { e.preventDefault(); if (!config.temas.length) return;
+  if (!partida?.rodadas.length && !partida?.andamento) return novaPartida();
+  const [a, b] = placar(partida.rodadas);
+  confirmar('Apagar a partida em andamento?', `${partida.times[0]} ${a}, ${partida.times[1]} ${b}. Começar outra apaga esse placar.`, 'Apagar e começar', 'Voltar', novaPartida);
+};
 
 // ---------- Ajustes durante a partida ----------
 const temasPartida = listaTemas($('ajustes-temas'), pintarAjustes);
@@ -193,6 +223,7 @@ async function novaPartida() {
   const { times, tempo, meta, temas, pular, permissao } = config;
   partida = { times: [...times], tempo, meta, temas: [...temas], pular, permissao, dicas: {}, rodadas: [] };
   baralho = [];
+  trocas = [];
   salvar();
   passar();
 }
@@ -213,7 +244,7 @@ function escolherDicador(time, n) {
 let opcoes = '';
 function pintarPassar() {
   const time = daVez(), d = dicadorDe(time), todos = doTime(time), chave = JSON.stringify([todos, eu, time]);
-  $('passar-titulo').textContent = `${partida.times[time]}, é a sua vez`;
+  titulo($('passar-titulo'), `${partida.times[time]}, é a sua vez`);
   const fiscal = juizAdversario(time) ? '' : !eu ? ` Este aparelho fiscaliza: deixe com alguém do ${partida.times[1 - time]}.`
     : eu.time === time ? ` Falta um juiz na sala: ${partida.times[1 - time]}.` : ` ${eu.nome}, você fiscaliza por aqui.`;
   $('passar-texto').textContent = d ? `A carta vai para o celular de ${d.nome}, que começa a rodada por lá.${fiscal}`
@@ -228,6 +259,8 @@ function pintarPassar() {
 }
 $('dicador').onchange = (e) => escolherDicador(daVez(), e.target.value ? Number(e.target.value) : null);
 function passar() {
+  partida.passando = true;
+  salvar();
   pintarPlacar();
   pintarPassar();
   if (sala.codigo) manterAcesa(true); // com a tela apagada, os outros celulares ficariam sem resposta
@@ -250,8 +283,28 @@ async function comecarRodada() {
   correr();
   manterAcesa(true);
 }
+// A cada carta e a cada pausa: recarregar a página ou o celular fechar a aba não perde a rodada.
+function guardarRodada() {
+  partida.andamento = { ...rodada, atual, restante, dicador, fiscalAqui };
+  salvar();
+}
+async function retomar() {
+  try { await carregando; } catch { return; }
+  if (rodada || document.body.dataset.tela !== 'inicio') return; // dois toques em "Continuar partida"
+  const a = partida.andamento;
+  rodada = { time: a.time, cartas: a.cartas };
+  ({ dicador, fiscalAqui, restante } = a);
+  mostrar('jogo', String(rodada.time));
+  pintarPlacar();
+  virar(a.atual);
+  pintarRelogio(Math.ceil(restante / 1000));
+  marca = performance.now();
+  pausar();
+  manterAcesa(true);
+}
 function virar(carta = comprar()) {
   atual = carta;
+  guardarRodada();
   numero++;
   $('desfazer').disabled = !rodada.cartas.length;
   pedir(false);
@@ -361,11 +414,17 @@ function pausar() {
   cancelAnimationFrame(quadro);
   restante -= performance.now() - marca;
   reta(null);
+  guardarRodada();
   $('pausa').returnValue = '';
   $('pausa').showModal();
   publicar();
 }
-$('pausa').onclose = () => { if ($('pausa').returnValue === 'terminar') return acabou(); correr(); publicar(); };
+$('pausa').onclose = () => {
+  if ($('pausa').returnValue === 'terminar') return acabou();
+  if ($('pausa').returnValue === 'menu') { rodada = dicador = null; fiscalAqui = pedido = false; return menu(); }
+  correr(); publicar();
+};
+$('terminar').onclick = () => confirmar('Terminar a rodada agora?', `Ainda restam ${Math.max(1, Math.ceil(restante / 1000))} s. Os pontos feitos continuam valendo.`, 'Terminar', 'Voltar', () => $('pausa').close('terminar'));
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pausar(); else if (rodada || sala.codigo) manterAcesa(true);
 });
@@ -378,6 +437,8 @@ function acabou() {
   // A carta que ficou na mão entra como pulada; o resumo deixa corrigir se acertaram no último segundo.
   rodada.cartas.push({ ...atual, res: 'pulou', juiz: false });
   partida.rodadas.push(rodada);
+  delete partida.andamento;
+  trocas = [];
   rodada = dicador = null;
   fiscalAqui = false;
   salvar();
@@ -421,10 +482,11 @@ const seSemTrocas = (acao) => () => (trocas.length ? $('trocas').scrollIntoView(
 function resumo() {
   const ultima = partida.rodadas.at(-1);
   $('resumo-titulo').textContent = `Fim da rodada: ${partida.times[ultima.time]}`;
-  trocas = [];
+  partida.passando = false;
+  salvar();
   $('resumo-cartas').replaceChildren(...ultima.cartas.map((c, i) => {
     const b = el('button', { type: 'button', className: 'res' });
-    const pintar = () => pintarResultado(b, c.res, partida.pular);
+    const pintar = () => { pintarResultado(b, c.res, partida.pular); b.setAttribute('aria-label', `${nomeRes(c.res, partida.pular)}. Tocar para trocar o resultado`); };
     b.onclick = () => {
       const ordem = Object.keys(RES);
       c.res = ordem[(ordem.indexOf(c.res) + 1) % 3];
@@ -441,7 +503,7 @@ function resumo() {
 function atualizarSeguir() {
   pintarPlacar();
   const acabouTudo = terminou(partida.rodadas, partida.meta);
-  $('encerrar').hidden = acabouTudo;
+  $('encerrar').hidden = acabouTudo || !!trocas.length;
   pintarTrocas();
   $('seguir').textContent = trocas.length ? 'Ver pedido' : acabouTudo ? 'Ver resultado' : 'Próxima rodada';
   publicar();
@@ -449,9 +511,10 @@ function atualizarSeguir() {
 
 // ---------- Fim ----------
 function fim() {
+  if (!partida) return; // já encerrada
   const [a, b] = pintarPlacar();
   const venceu = a === b ? null : a > b ? 0 : 1;
-  $('fim-titulo').textContent = venceu === null ? 'Deu empate' : `Vitória: ${partida.times[venceu]}`;
+  titulo($('fim-titulo'), venceu === null ? 'Deu empate' : `Vitória: ${partida.times[venceu]}`);
   const n = partida.rodadas.length;
   $('fim-texto').textContent = n === 1 ? 'Partida de uma rodada.' : `Partida de ${n} rodadas.`;
   if (venceu !== null) $('fim').querySelectorAll('.placar > div').forEach((d, i) => d.classList.add(i === venceu ? 'vencedor' : 'perdedor'));
@@ -484,7 +547,7 @@ function avisar(texto) {
 }
 function comandoDicador(tipo, carta) {
   if (tipo === 'pausar') return pausar();
-  if (tipo === 'continuar') { if ($('pausa').open) $('pausa').close('voltar'); return; }
+  if (tipo === 'continuar') { if ($('pausa').open) { $('confirmar').close(); $('pausa').close('voltar'); } return; }
   if (carta !== numero) return;
   if (tipo === 'pular') return pular();
   if (tipo === 'desfazer') return desfazer();
@@ -575,13 +638,22 @@ for (const b of document.querySelectorAll('[data-eu]')) b.onclick = () => {
 };
 $('eu-mudar').onclick = perguntarEu;
 $('eu').onclose = () => { pintarSala(); if (sala.codigo && !rodada && !$('sala').open) $('sala').showModal(); };
-$('sala').onclose = () => { if ($('sala').returnValue === 'fechar') { eu = null; fechar(); } $('sala').returnValue = ''; };
+const fecharSala = () => { eu = null; fechar(); };
+$('sala').onclose = () => {
+  const quer = $('sala').returnValue;
+  $('sala').returnValue = '';
+  if (quer !== 'fechar') return;
+  if (!sala.total) return fecharSala();
+  confirmar('Fechar a sala?', `${sala.total === 1 ? 'O celular conectado sai' : `Os ${sala.total} celulares conectados saem`} e o código ${sala.codigo} deixa de valer. A partida continua neste aparelho.`, 'Fechar sala', 'Manter aberta', fecharSala);
+};
+$('eu-nome').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } }; // fecha o teclado e mostra os times
 
 // ---------- Botões e teclado ----------
 $('nova').onclick = abrirConfig;
-$('continuar').onclick = () => (partida.rodadas.length ? resumo() : passar());
-$('abrir-regras').onclick = () => $('regras').showModal();
-$('config-voltar').onclick = inicio;
+$('continuar').onclick = () => (partida.andamento ? retomar() : partida.passando || !partida.rodadas.length ? passar() : resumo());
+for (const b of document.querySelectorAll('[data-regras]')) b.onclick = () => $('regras').showModal();
+for (const b of document.querySelectorAll('[data-menu]')) b.onclick = menu;
+$('config-voltar').onclick = menu;
 $('pronto').onclick = comecarRodada;
 $('acertou').onclick = () => responder('acertou');
 $('naopode').onclick = () => responder('naopode');
@@ -598,8 +670,7 @@ $('trazer').onclick = () => {
 $('pausar').onclick = pausar;
 $('desfazer').onclick = () => { if (performance.now() - trocaPedido >= 500) desfazer(); };
 $('seguir').onclick = seSemTrocas(() => (terminou(partida.rodadas, partida.meta) ? fim() : passar()));
-$('encerrar').onclick = seSemTrocas(() => { $('confirmar').returnValue = ''; $('confirmar').showModal(); });
-$('confirmar').onclose = () => { if ($('confirmar').returnValue === 'sim') fim(); };
+$('encerrar').onclick = seSemTrocas(() => confirmar('Encerrar a partida?', 'O placar atual vira o resultado final.', 'Encerrar', 'Continuar jogando', fim));
 $('revanche').onclick = novaPartida;
 $('mudar').onclick = abrirConfig;
 addEventListener('keydown', (e) => {

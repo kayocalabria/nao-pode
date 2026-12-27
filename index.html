@@ -52,7 +52,7 @@
           <button class="placa clara" data-sala>Abrir sala</button>
           <a class="placa clara" href="entrar.html">Entrar em uma sala</a>
         </div>
-        <button class="placa clara" id="abrir-regras">Como jogar</button>
+        <button class="placa clara" data-regras>Como jogar</button>
       </div>
     </section>
 
@@ -96,6 +96,10 @@
     </section>
 
     <section id="passar" class="tela do-time" hidden>
+      <nav class="atalhos">
+        <button class="mini" data-menu><svg><use href="#i-voltar"/></svg>Menu</button>
+        <button class="mini" data-regras>Como jogar</button>
+      </nav>
       <div class="placar" data-placar></div>
       <div class="centro">
         <h1 tabindex="-1" id="passar-titulo"></h1>
@@ -142,6 +146,10 @@
     </section>
 
     <section id="resumo" class="tela" hidden>
+      <nav class="atalhos">
+        <button class="mini" data-menu><svg><use href="#i-voltar"/></svg>Menu</button>
+        <button class="mini" data-regras>Como jogar</button>
+      </nav>
       <header class="barra"><h1 tabindex="-1" id="resumo-titulo"></h1></header>
       <div class="par"><button class="mini" data-sala>Abrir sala</button><button class="mini" data-ajustes>Mudar temas</button></div>
       <div class="placar" data-placar></div>
@@ -155,6 +163,10 @@
     </section>
 
     <section id="fim" class="tela" hidden>
+      <nav class="atalhos">
+        <button class="mini" data-menu><svg><use href="#i-voltar"/></svg>Menu</button>
+        <button class="mini" data-regras>Como jogar</button>
+      </nav>
       <div class="centro">
         <h1 tabindex="-1" id="fim-titulo"></h1>
         <div class="placar grande" data-placar></div>
@@ -168,7 +180,7 @@
   </main>
 
   <dialog id="regras" aria-labelledby="regras-titulo">
-    <h2 id="regras-titulo">Como jogar</h2>
+    <h2 id="regras-titulo" tabindex="-1" autofocus>Como jogar</h2>
     <p>Dividam-se em dois times. Em cada rodada, uma pessoa segura o celular e descreve a palavra do topo da carta para o próprio time.</p>
     <p>Alguém do time adversário acompanha a carta por cima do ombro para fiscalizar.</p>
     <dl>
@@ -195,7 +207,7 @@
     </div>
     <div class="acoes"><button class="placa clara" id="eu-mudar"></button></div>
     <form method="dialog">
-      <button class="placa verde" value="ok">Voltar ao jogo</button>
+      <button class="placa verde" value="ok">Voltar</button>
       <button class="placa clara" value="fechar">Fechar sala</button>
     </form>
   </dialog>
@@ -239,17 +251,18 @@
     <h2 id="pausa-titulo">Rodada pausada</h2>
     <p>A carta fica escondida até vocês voltarem.</p>
     <form method="dialog">
-      <button class="placa clara" value="terminar">Terminar rodada</button>
       <button class="placa verde" value="voltar">Continuar</button>
+      <button type="button" class="placa clara" id="terminar">Terminar rodada</button>
+      <button class="placa clara" value="menu">Ir para o menu</button>
     </form>
   </dialog>
 
   <dialog id="confirmar" aria-labelledby="confirmar-titulo">
-    <h2 id="confirmar-titulo">Encerrar a partida?</h2>
-    <p>O placar atual vira o resultado final.</p>
+    <h2 id="confirmar-titulo" tabindex="-1" autofocus></h2>
+    <p id="confirmar-texto"></p>
     <form method="dialog">
-      <button class="placa clara" value="nao">Continuar jogando</button>
-      <button class="placa vermelha" value="sim">Encerrar</button>
+      <button class="placa clara" value="nao" id="confirmar-nao"></button>
+      <button class="placa vermelha" value="sim" id="confirmar-sim"></button>
     </form>
   </dialog>
 </body>

@@ -18,6 +18,7 @@
     <symbol id="i-certo" viewBox="0 0 24 24"><path d="M4 12.5l5.5 5.5L20 6.5"/></symbol>
     <symbol id="i-pular" viewBox="0 0 24 24"><path d="M5 5l9 7-9 7zM19 5v14"/></symbol>
     <symbol id="i-pausa" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+    <symbol id="i-voltar" viewBox="0 0 24 24"><path d="M20 12H5M11 5l-7 7 7 7"/></symbol>
     <symbol id="i-desfazer" viewBox="0 0 24 24"><path d="M9 5L4 10l5 5M4 10h10a5.500 5.500 0 0 1 0 11h-3"/></symbol>
   </svg>
   <main>
@@ -35,6 +36,7 @@
     </section>
 
     <section id="papel" class="tela" hidden>
+      <nav class="atalhos"><button class="mini" data-sair><svg><use href="#i-voltar"/></svg>Sair da sala</button></nav>
       <div class="centro">
         <h1 tabindex="-1">Quem é você?</h1>
         <label class="rotulo" for="nome">Seu nome</label>
@@ -49,6 +51,7 @@
     </section>
 
     <section id="ranking" class="tela" hidden>
+      <nav class="atalhos"><button class="mini" data-sair><svg><use href="#i-voltar"/></svg>Sair da sala</button></nav>
       <div class="centro">
         <div class="cabeca">
           <h1 tabindex="-1" id="ranking-titulo"></h1>
@@ -134,7 +137,7 @@
     <h2 id="juizes-titulo" tabindex="-1" autofocus>Alterar juiz</h2>
     <p id="juizes-texto"></p>
     <div id="juizes-lista" class="acoes"></div>
-    <form method="dialog"><button class="placa clara">Cancelar</button></form>
+    <form method="dialog"><button class="placa clara">Voltar</button></form>
   </dialog>
   <p id="aviso" class="aviso" role="status"></p>
 </body>
