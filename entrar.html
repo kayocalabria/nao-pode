@@ -86,7 +86,11 @@
         </article>
       </div>
       <button class="placa vermelha gigante" id="naopode"><svg aria-hidden="true"><use href="#i-proibido"/></svg>Não pode!</button>
-      <div class="par">
+      <div class="par" id="pedido" hidden>
+        <button class="placa verde" data-pedido="pular">Deixar pular</button>
+        <button class="placa preta" data-pedido="negar">Não deixar</button>
+      </div>
+      <div class="par" id="controles">
         <button class="placa clara" data-desfazer><svg><use href="#i-desfazer"/></svg>Desfazer</button>
         <button class="placa clara" data-alterar>Alterar juiz</button>
       </div>

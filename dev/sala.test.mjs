@@ -95,6 +95,20 @@ test('a carta só chega ao juiz do time adversário, e só durante a rodada', { 
   assert.equal((await ana.ate((m) => m.juizes[1]?.nome === 'Bia')).carta, undefined);
 });
 
+test('pedido para pular chega ao juiz e a resposta volta ao aparelho principal', { timeout: 5000 }, async () => {
+  await publicar('LM23', { fase: 'jogo', time: 0, numero: 4 });
+  const ana = await participar('LM23', 'ana', 'Ana', 1, true);
+  await participar('LM23', 'bia', 'Bia', 1);
+  const host = await ouvir('LM23', `chave=${CHAVE}`);
+  await publicar('LM23', { fase: 'jogo', time: 0, numero: 4, pedido: true });
+  assert.equal((await ana.ate((m) => m.pedido)).numero, 4);
+  assert.equal(await pedir('LM23', 'comando', { id: 'bia', tipo: 'pular', numero: 4 }), 403); // só o juiz responde
+  for (const tipo of ['negar', 'pular']) {
+    assert.equal(await pedir('LM23', 'comando', { id: 'ana', tipo, numero: 4 }), 204);
+    assert.deepEqual(await host.ate((m) => m.tipo === tipo), { tipo, time: 1, numero: 4 });
+  }
+});
+
 test('depois de o servidor reiniciar, o juiz retoma o posto sem tomar o de outro', { timeout: 5000 }, async () => {
   await publicar('GH89', { fase: 'jogo' });
   const ana = await participar('GH89', 'ana', 'Ana', 0, true);

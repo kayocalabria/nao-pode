@@ -16,7 +16,7 @@ const eu = {
   id: salvo.codigo === codigo ? salvo.id : Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join(''),
   nome: salvo.nome ?? '', time: salvo.codigo === codigo ? salvo.time : null, juiz: salvo.codigo === codigo && salvo.juiz === true,
 };
-let e = null, chegou = 0, fonte, bloqueio = 0, espera, conectado = false, entrando = false;
+let e = null, chegou = 0, fonte, bloqueio = 0, troca = 0, espera, conectado = false, entrando = false;
 const vibrar = (p) => navigator.vibrate?.(p);
 
 function conectar() {
@@ -117,6 +117,12 @@ function pintar() {
     const chave = JSON.stringify(e.carta);
     if (e.carta && chave !== cartaNaTela) pintarCarta($('mesa'), e.carta);
     cartaNaTela = chave;
+    if ($('pedido').hidden === !!e.pedido) {
+      $('pedido').hidden = !e.pedido;
+      $('controles').hidden = !!e.pedido;
+      troca = performance.now();
+      if (e.pedido) vibrar([60, 40, 60]);
+    }
     return;
   }
   cartaNaTela = '';
@@ -154,9 +160,9 @@ function pintarRelogio() {
   }
   reta(correndo ? s : null, vibrar);
   if (!e?.times) return;
-  const nome = e.times[e.time];
+  const nome = e.times[e.time], pede = e.pedido && eu.juiz && e.time === 1 - eu.time;
   const texto = { espera: 'Aguardando o aparelho principal.', passar: `Próximo a jogar: ${nome}`,
-    jogo: s <= FINAL ? 'Últimos segundos!' : `${nome} está jogando`, pausa: 'Rodada pausada', resumo: `Fim da rodada: ${nome}`, fim: 'Fim da partida' }[e.fase] ?? '';
+    jogo: pede ? `${nome} quer pular` : s <= FINAL ? 'Últimos segundos!' : `${nome} está jogando`, pausa: 'Rodada pausada', resumo: `Fim da rodada: ${nome}`, fim: 'Fim da partida' }[e.fase] ?? '';
   for (const p of todos('[data-vez]')) if (p.textContent !== texto) p.textContent = texto;
 }
 setInterval(() => { if (e?.fase === 'jogo') pintarRelogio(); }, 100);
@@ -193,8 +199,11 @@ $('naopode').onclick = async () => {
   espera = setTimeout(() => avisar('Não contou: a carta já tinha mudado.', 2500), 1500);
   if (!await comando('naopode')) clearTimeout(espera);
 };
+// Os botões do pedido e os de sempre ocupam o mesmo lugar: um toque logo após a troca era para o botão anterior.
+const trocou = () => performance.now() - troca < 500;
+for (const b of todos('[data-pedido]')) b.onclick = () => { if (!trocou()) comando(b.dataset.pedido); };
 for (const b of todos('[data-desfazer]')) {
-  b.onclick = async () => { b.disabled = true; if (await comando('desfazer')) avisar('“Não pode” desfeito', 1800); else b.disabled = false; };
+  b.onclick = async () => { if (trocou()) return; b.disabled = true; if (await comando('desfazer')) avisar('“Não pode” desfeito', 1800); else b.disabled = false; };
 }
 
 // ---------- Entrada ----------

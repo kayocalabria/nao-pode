@@ -1,6 +1,6 @@
 # Não Pode
 
-Versão web, para uso pessoal, do jogo de palavras proibidas da Party Games. Um aparelho principal, passado de mão em mão, e, se quiserem, uma sala para os outros celulares: cada pessoa entra com nome e time e vê o placar e o cronômetro, e o juiz do time adversário vê a mesma carta e aperta “Não pode!” do próprio celular. Funciona no celular, no computador e, depois da primeira visita, sem internet.
+Versão web, para uso pessoal, do jogo de palavras proibidas da Party Games. Um aparelho principal, passado de mão em mão, e, se quiserem, uma sala para os outros celulares: cada pessoa entra com nome e time e vê o placar e o cronômetro, e o juiz do time adversário vê a mesma carta e aperta “Não pode!” do próprio celular. Pular carta vem desligado; ao criar a partida dá para permitir e escolher se o juiz adversário precisa autorizar. Funciona no celular, no computador e, depois da primeira visita, sem internet.
 
 - `cartas/*.txt`: uma carta por linha, `Resposta: a, b, c, d, e`. Para criar cartas, basta editar o arquivo.
 - `jogo.js`: regras (baralho, placar, fim de partida). `app.js`: telas, cronômetro e sons.

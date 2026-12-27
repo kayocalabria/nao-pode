@@ -13,9 +13,9 @@ const guardado = {
   ler(chave, padrao) { try { return JSON.parse(localStorage.getItem(chave)) ?? padrao; } catch { return padrao; } },
   gravar(chave, valor) { try { localStorage.setItem(chave, JSON.stringify(valor)); } catch { /* sem espaço ou aba privada: o jogo segue sem memória */ } },
 };
-const config = { times: ['Time Azul', 'Time Amarelo'], tempo: 60, meta: 20, temas: ['geral'], som: true, ...guardado.ler('np-config', {}) };
+const config = { times: ['Time Azul', 'Time Amarelo'], tempo: 60, meta: 20, temas: ['geral'], pular: false, permissao: true, som: true, ...guardado.ler('np-config', {}) };
 const vistas = new Set(guardado.ler('np-vistas', []));
-let partida = guardado.ler('np-partida', null); // { times, tempo, meta, temas, rodadas }
+let partida = guardado.ler('np-partida', null); // { times, tempo, meta, temas, pular, permissao, rodadas }
 
 // ---------- Cartas ----------
 const cartas = {};
@@ -108,6 +108,7 @@ function pintarConfig() {
   $('tempo').textContent = `${config.tempo} s`;
   $('tempo-menos').disabled = config.tempo <= TEMPO.min;
   $('tempo-mais').disabled = config.tempo >= TEMPO.max;
+  $('permissao').parentElement.hidden = !config.pular;
   $('comecar').setAttribute('aria-disabled', !config.temas.length);
   $('comecar').textContent = config.temas.length ? 'Começar partida' : 'Escolha pelo menos um tema';
   guardado.gravar('np-config', config);
@@ -115,7 +116,7 @@ function pintarConfig() {
 function abrirConfig() {
   $('time0').value = config.times[0];
   $('time1').value = config.times[1];
-  $('som').checked = config.som;
+  for (const c of ['pular-sim', 'permissao', 'som']) $(c).checked = config[c === 'pular-sim' ? 'pular' : c];
   for (const { id } of TEMAS) $(`tema-${id}`).checked = config.temas.includes(id);
   document.querySelector(`[name=meta][value="${config.meta}"]`).checked = true;
   pintarConfig();
@@ -150,6 +151,8 @@ carregando.then(() => {
 const mudarTempo = (d) => { config.tempo = Math.min(TEMPO.max, Math.max(TEMPO.min, config.tempo + d)); pintarConfig(); };
 $('tempo-menos').onclick = () => mudarTempo(-TEMPO.passo);
 $('tempo-mais').onclick = () => mudarTempo(TEMPO.passo);
+$('pular-sim').onchange = (e) => { config.pular = e.target.checked; pintarConfig(); };
+$('permissao').onchange = (e) => { config.permissao = e.target.checked; pintarConfig(); };
 $('som').onchange = (e) => { config.som = e.target.checked; pintarConfig(); };
 [0, 1].forEach((i) => {
   $(`time${i}`).oninput = (e) => { config.times[i] = e.target.value.trim() || ['Time Azul', 'Time Amarelo'][i]; pintarConfig(); };
@@ -160,11 +163,12 @@ $('form').onsubmit = (e) => { e.preventDefault(); if (config.temas.length) novaP
 let rodada = null; // { time, cartas: [{ resposta, proibidas, res, juiz }] }
 let numero = 0; // muda a cada carta mostrada: um toque atrasado do juiz não vale para a carta seguinte
 let atual, restante, marca, quadro, ultimoToque = 0;
+let pedido = false; // esperando o juiz adversário deixar pular a carta atual
 
 async function novaPartida() {
   try { await carregando; } catch { return; }
-  const { times, tempo, meta, temas } = config;
-  partida = { times: [...times], tempo, meta, temas: [...temas], rodadas: [] };
+  const { times, tempo, meta, temas, pular, permissao } = config;
+  partida = { times: [...times], tempo, meta, temas: [...temas], pular, permissao, rodadas: [] };
   baralho = [];
   salvar();
   passar();
@@ -194,6 +198,7 @@ function virar(carta = comprar()) {
   atual = carta;
   numero++;
   $('desfazer').disabled = !rodada.cartas.length;
+  pedir(false);
   pintarCarta($('carta'), atual);
   publicar();
 }
@@ -242,11 +247,26 @@ function despedir(res) {
   velha.animate(quadros, { duration: 280, delay: res === 'naopode' ? 620 : 0, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' })
     .finished.then(() => velha.remove(), () => {});
 }
+function pedir(sim) {
+  pedido = sim;
+  $('pular').hidden = !partida.pular;
+  $('pular').setAttribute('aria-disabled', sim);
+  $('pular-texto').textContent = sim ? 'Pedindo' : 'Pular';
+}
+const juizAdversario = () => sala.situacao === 'aberta' && !!sala.juizes[1 - rodada.time]?.presente;
+// Sem juiz adversário na sala não há a quem pedir: pula direto, como num aparelho só.
+function pular() {
+  if (!rodada || !partida.pular || pedido) return;
+  if (!partida.permissao || !juizAdversario()) return responder('pulou');
+  if (document.querySelector('dialog[open]') || performance.now() - ultimoToque < 350) return;
+  pedir(true);
+  publicar();
+}
 function responder(res, juiz = false) {
   const agora = performance.now();
   if (!rodada || document.querySelector('dialog[open]') || (!juiz && agora - ultimoToque < 350)) return; // toque duplo não conta duas cartas
   ultimoToque = juiz ? agora + 850 : agora; // se os dois marcarem a mesma falta, o toque daqui não cai na carta nova
-  rodada.cartas.push({ ...atual, res, juiz });
+  rodada.cartas.push({ ...atual, res, juiz: juiz && res === 'naopode' });
   sons[res]();
   despedir(res);
   pintarPlacar();
@@ -298,7 +318,7 @@ function resumo() {
   $('resumo-cartas').replaceChildren(...ultima.cartas.map((c) => {
     const b = el('button', { type: 'button' });
     const pintar = () => {
-      const [texto, ic] = RES[c.res];
+      const [nome, ic] = RES[c.res], texto = c.res === 'pulou' && !partida.pular ? 'Sem ponto' : nome;
       b.dataset.res = c.res;
       b.replaceChildren(el('span', { textContent: c.resposta }), el('span', { className: 'res' }, icone(ic), texto));
     };
@@ -344,7 +364,7 @@ function estado() {
   const fase = rodada ? ($('pausa').open ? 'pausa' : 'jogo') : ['passar', 'resumo', 'fim'].includes(tela) ? tela : 'espera';
   const parada = fase !== 'espera' ? naTela
     : partida && tela !== 'config' ? { times: partida.times, pontos: placar(partida.rodadas) } : { times: config.times, pontos: [0, 0] };
-  return { fase, ...parada, carta: fase === 'jogo' ? { resposta: atual.resposta, proibidas: atual.proibidas } : undefined, time: r ? r.time : (partida?.rodadas.length ?? 0) % 2, numero, duracao: (partida?.tempo ?? 0) * 1000, desfazer: !!r && marcadaPeloJuiz(r) >= 0,
+  return { fase, ...parada, carta: fase === 'jogo' ? { resposta: atual.resposta, proibidas: atual.proibidas } : undefined, time: r ? r.time : (partida?.rodadas.length ?? 0) % 2, numero, pedido: fase === 'jogo' && pedido, duracao: (partida?.tempo ?? 0) * 1000, desfazer: !!r && marcadaPeloJuiz(r) >= 0,
     restante: Math.round(fase === 'jogo' ? restante - (performance.now() - marca) : restante ?? 0) };
 }
 let apagarAviso;
@@ -357,6 +377,13 @@ function comando({ tipo, time, numero: carta }) {
   const r = ultimaRodada();
   if (!r || time !== 1 - r.time) return; // só o time adversário fiscaliza
   if (tipo === 'naopode') { if (rodada && carta === numero) responder('naopode', true); return; }
+  if (tipo !== 'desfazer') {
+    if (!rodada || !pedido || carta !== numero) return;
+    if (tipo === 'pular') return responder('pulou', true);
+    pedir(false);
+    avisar('O juiz não deixou pular.');
+    return publicar();
+  }
   const i = marcadaPeloJuiz(r);
   if (i < 0) return;
   const texto = `${partida.times[time]} desfez o “Não pode”.`;
@@ -367,6 +394,7 @@ function comando({ tipo, time, numero: carta }) {
 }
 function pintarSala() {
   const { codigo, link, situacao, juizes, total } = sala;
+  if (rodada && pedido && !juizAdversario()) { pedir(false); avisar('O juiz saiu da sala. Toque em Pular de novo.'); publicar(); }
   for (const b of document.querySelectorAll('[data-sala]')) b.textContent = codigo ? `Sala ${codigo}` : 'Abrir sala';
   if (codigo) guardado.gravar('np-sala', { codigo, chave: sala.chave }); else guardado.gravar('np-sala', null);
   const aberta = situacao === 'aberta';
@@ -400,7 +428,7 @@ $('config-voltar').onclick = inicio;
 $('pronto').onclick = comecarRodada;
 $('acertou').onclick = () => responder('acertou');
 $('naopode').onclick = () => responder('naopode');
-$('pular').onclick = () => responder('pulou');
+$('pular').onclick = pular;
 $('pausar').onclick = pausar;
 $('desfazer').onclick = () => desfazer();
 $('seguir').onclick = () => (terminou(partida.rodadas, partida.meta) ? fim() : passar());
@@ -412,7 +440,8 @@ addEventListener('keydown', (e) => {
   if (!rodada || e.repeat || e.metaKey || e.ctrlKey || e.altKey || $('pausa').open) return;
   if (e.key === 'Escape') { e.preventDefault(); return pausar(); }
   if (e.key.toLowerCase() === 'z') return desfazer();
-  const res = { a: 'acertou', n: 'naopode', p: 'pulou' }[e.key.toLowerCase()];
+  if (e.key.toLowerCase() === 'p') return pular();
+  const res = { a: 'acertou', n: 'naopode' }[e.key.toLowerCase()];
   if (res) responder(res);
 });
 

@@ -84,6 +84,11 @@
             <legend>Pontos para vencer</legend>
             <div class="metas" id="metas"></div>
           </fieldset>
+          <fieldset>
+            <legend>Pular carta</legend>
+            <label class="som"><span>Permitir pular</span><input type="checkbox" id="pular-sim"></label>
+            <label class="som"><span>Pedir permissão ao juiz adversário<small>Vale quando ele está na sala com o próprio celular.</small></span><input type="checkbox" id="permissao"></label>
+          </fieldset>
           <label class="som"><span>Sons e vibração</span><input type="checkbox" id="som"></label>
         </div>
         <div class="rodape"><button class="placa verde" id="comecar">Começar partida</button></div>
@@ -121,7 +126,7 @@
       <div class="comandos">
         <button class="placa verde" id="acertou"><svg><use href="#i-certo"/></svg>Acertou<kbd>A</kbd></button>
         <button class="placa vermelha" id="naopode"><svg><use href="#i-proibido"/></svg>Não pode!<kbd>N</kbd></button>
-        <button class="placa clara" id="pular"><svg><use href="#i-pular"/></svg>Pular<kbd>P</kbd></button>
+        <button class="placa clara" id="pular"><svg><use href="#i-pular"/></svg><span id="pular-texto">Pular</span><kbd>P</kbd></button>
         <button class="placa clara" id="desfazer"><svg><use href="#i-desfazer"/></svg>Desfazer<kbd>Z</kbd></button>
         <button class="placa clara" id="pausar"><svg><use href="#i-pausa"/></svg>Pausar<kbd>Esc</kbd></button>
       </div>
@@ -158,10 +163,10 @@
     <dl>
       <div><dt class="verde">Acertou</dt><dd>Um ponto para quem está jogando.</dd></div>
       <div><dt class="vermelha">Não pode!</dt><dd>Falou uma palavra proibida: um ponto para o outro time.</dd></div>
-      <div><dt class="clara">Pular</dt><dd>Troca a carta e ninguém pontua.</dd></div>
+      <div><dt class="clara">Pular</dt><dd>Troca a carta e ninguém pontua. Só aparece se vocês permitirem ao criar a partida.</dd></div>
     </dl>
     <p>Também não pode fazer mímica, imitar sons, falar em outro idioma, soletrar ou usar palavras da mesma família, como “cantar” para “cantor”.</p>
-    <p>Para fiscalizar de longe, toque em “Abrir sala”. Todos podem entrar com o próprio celular, escolher o time e acompanhar o placar e o cronômetro. Na vez do adversário, o juiz de cada time vê a mesma carta no próprio celular, com o botão “Não pode!”, e pode passar o posto a alguém do time em “Alterar juiz”.</p>
+    <p>Para fiscalizar de longe, toque em “Abrir sala”. Todos podem entrar com o próprio celular, escolher o time e acompanhar o placar e o cronômetro. Na vez do adversário, o juiz de cada time vê a mesma carta no próprio celular, com o botão “Não pode!”, e pode passar o posto a alguém do time em “Alterar juiz”. O pedido para pular uma carta também vai para ele.</p>
     <form method="dialog"><button class="placa preta">Entendi</button></form>
   </dialog>
 

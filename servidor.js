@@ -117,7 +117,7 @@ export function criarServidor() {
       return fim(204);
     }
     const { tipo, numero } = pedido;
-    if (!['naopode', 'desfazer'].includes(tipo) || !Number.isInteger(numero)) return fim(400);
+    if (!['naopode', 'desfazer', 'pular', 'negar'].includes(tipo) || !Number.isInteger(numero)) return fim(400);
     if (atual !== id) return fim(403);
     if (!s.host) return fim(409);
     enviar(s.host, { tipo, time, numero });
