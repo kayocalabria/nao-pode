@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json',
   '.txt': 'text/plain; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
 const PUBLICO = /^\/(cartas\/[a-z]+\.txt|fontes\/[a-z-]+\.woff2|[a-z0-9-]+\.(html|css|js|svg|png)|manifest\.json)$/;
-const COMANDOS = { juiz: ['naopode', 'desfazer', 'pular', 'negar'], dicador: ['comecar', 'acertou', 'naopode', 'pular', 'desfazer', 'pausar', 'continuar'] };
+const COMANDOS = { juiz: ['naopode', 'desfazer', 'pular', 'negar', 'trocar'], dicador: ['comecar', 'acertou', 'naopode', 'pular', 'desfazer', 'pausar', 'continuar'] };
 // Número público de cada celular: sai do id, para continuar o mesmo se a conexão cair ou o servidor reiniciar.
 const numeroDe = (id) => createHash('sha256').update(id).digest().readUIntBE(0, 6);
 const MAX_SALAS = 500, MAX_CONVIDADOS = 60, VALIDADE = 60 * 60 * 1000;
@@ -43,9 +43,9 @@ export function criarServidor() {
     s.host?.end();
   }
 
-  async function corpo(req) {
+  async function corpo(req, maximo = 4096) {
     let t = '';
-    for await (const parte of req) { t += parte; if (t.length > 4096) throw new Error('corpo grande demais'); }
+    for await (const parte of req) { t += parte; if (t.length > maximo) throw new Error('corpo grande demais'); }
     const d = JSON.parse(t);
     if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('corpo inválido');
     return d;
@@ -81,7 +81,7 @@ export function criarServidor() {
     const chave = req.headers['x-chave'];
     if (rota === 'PUT ') {
       if (!/^[A-Z0-9]{16,64}$/.test(chave ?? '')) return fim(400);
-      const estado = await corpo(req);
+      const estado = await corpo(req, 65_536); // no fim da rodada vai a lista de palavras jogadas
       let s = salas.get(codigo);
       if (s && s.chave !== chave) return fim(409); // código já usado por outra partida
       if (!s) {
@@ -132,13 +132,14 @@ export function criarServidor() {
       avisarTodos(s);
       return fim(204);
     }
-    const { tipo, numero, para } = pedido;
+    const { tipo, numero, para, carta, res: resultado } = pedido;
     if (tipo === 'dicador' ? para !== null && !Number.isInteger(para) : ![...COMANDOS.juiz, ...COMANDOS.dicador].includes(tipo)) return fim(400);
     if (!Number.isInteger(numero)) return fim(400);
+    if (tipo === 'trocar' && (!Number.isInteger(carta) || !['acertou', 'naopode', 'pulou'].includes(resultado))) return fim(400);
     // Qualquer um do time escolhe quem dá as dicas; o resto é só do dicador da vez ou do juiz.
     if (tipo !== 'dicador' && !(daDicas(s, pessoa) ? COMANDOS.dicador : atual === id ? COMANDOS.juiz : []).includes(tipo)) return fim(403);
     if (!s.host) return fim(409);
-    enviar(s.host, { tipo, time, numero, n: pessoa.n, para });
+    enviar(s.host, { tipo, time, numero, n: pessoa.n, para, ...(tipo === 'trocar' && { carta, res: resultado }) });
     fim(204);
   }
 

@@ -326,7 +326,7 @@ Meia: pé, sapato, roupa, par, vestir
 Chinelo: pé, borracha, calçado, praia, andar
 Bota: calçado, couro, pé, cano, moda
 Boné: cabeça, aba, acessório, sol, vestir
-Gravata: camisa, social, pescoço, tern0, acessório
+Gravata: camisa, social, pescoço, terno, acessório
 Anel: dedo, joia, casamento, ouro, acessório
 Pulseira: braço, joia, acessório, pulso, ornamento
 Colar: pescoço, joia, acessório, pingente, ornamento

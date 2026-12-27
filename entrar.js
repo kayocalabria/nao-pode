@@ -1,6 +1,6 @@
 // Celular do convidado: placar e cronômetro para todos; carta e controles para quem dá as dicas; espelho da carta e botão "Não pode!" para o juiz do time adversário.
 import { reta, FINAL } from './alerta.js';
-import { pintarCarta, ajustar } from './carta.js';
+import { pintarCarta, ajustar, el, RES, nomeRes, pintarResultado, linhaCarta } from './carta.js';
 
 const $ = (id) => document.getElementById(id);
 const todos = (s) => document.querySelectorAll(s);
@@ -31,6 +31,12 @@ function conectar() {
     if (e.eu === null && typeof eu.time === 'number') entrar(); // o servidor reiniciou ou a tela apagou: volta para o time
     if (e.eu !== null) conferirJuiz();
     if (antes?.fase === 'jogo' && e.fase === 'resumo') vibrar(600);
+    // Meu pedido de troca saiu da lista: o aparelho principal respondeu.
+    if (eu.juiz && antes?.fase === 'resumo' && e.fase === 'resumo' && antes.numero === e.numero) {
+      const minhas = (x) => x.trocas.filter((t) => t.time === eu.time), agora = minhas(e);
+      const saiu = minhas(antes).find((t) => !agora.some((x) => x.carta === t.carta));
+      if (saiu) { avisar(e.historico.cartas[saiu.carta].res === saiu.res ? 'Troca aprovada' : 'Troca recusada', 2500); vibrar(60); }
+    }
     // Se o meu time acabou de ganhar um ponto, trava o botão um instante: o toque seguinte cairia na carta nova.
     if (antes?.fase === 'jogo' && e.fase === 'jogo' && e.time === 1 - eu.time && e.pontos[eu.time] > antes.pontos[eu.time]) {
       clearTimeout(espera);
@@ -118,10 +124,7 @@ function pintar() {
     return mostrar('papel');
   }
   const jogador = eu.time !== 'ver', adversario = eu.juiz && time === 1 - eu.time;
-  for (const b of todos('[data-desfazer]')) {
-    b.disabled = !(adversario && e.desfazer);
-    if (b.closest('#ranking')) b.hidden = b.disabled || fase !== 'resumo';
-  }
+  for (const b of todos('[data-desfazer]')) b.disabled = !(adversario && e.desfazer);
   pintarJuizes();
   if (fase === 'jogo' && adversario) {
     $('mesa').hidden = !e.carta;
@@ -168,9 +171,33 @@ function pintar() {
     : chefe ? `Juiz do seu time: ${chefe.nome}` : !juiz ? `Falta um juiz: ${times[eu.time]}` : vago ? `${juiz.nome} (juiz) saiu da sala` : `Juiz do seu time: ${juiz.nome}`;
   $('assumir').hidden = !vago || eu.juiz;
   pintarDicador();
+  pintarHistorico(jogador);
   document.querySelector('#ranking [data-alterar]').hidden = !eu.juiz;
   $('trocar').textContent = jogador ? 'Trocar de time' : 'Entrar em um time';
   mostrar('ranking');
+}
+
+// ---------- Palavras da rodada ----------
+let historicoNaTela = '', abertas = new Set(), rodadaAberta;
+function pintarHistorico(jogador) {
+  const h = jogador ? e.historico : null, lider = eu.juiz && e.fase === 'resumo';
+  $('historico').hidden = !h;
+  if (!h) { historicoNaTela = ''; return; }
+  if (rodadaAberta !== e.numero) { rodadaAberta = e.numero; abertas = new Set(); }
+  const chave = JSON.stringify([h, e.trocas, lider, e.podePular, e.times, e.numero]);
+  if (chave === historicoNaTela) return; // não redesenha embaixo do dedo
+  historicoNaTela = chave;
+  $('historico-titulo').textContent = `Palavras da rodada: ${e.times[h.time]}`;
+  $('historico-dica').textContent = `Toque na palavra para ver as proibidas${lider ? ' ou pedir para trocar o resultado' : ''}.`;
+  $('historico-lista').replaceChildren(...h.cartas.map((c, i) => {
+    const res = el('span', { className: 'res' }), pedida = e.trocas.find((t) => t.carta === i && t.time === eu.time);
+    pintarResultado(res, c.res, e.podePular);
+    const mais = !lider || pedida ? [] : [el('p', { textContent: 'Pedir para trocar por:' }), el('div', { className: 'par' },
+      ...Object.keys(RES).filter((r) => r !== c.res).map((r) => el('button', { className: 'placa clara', textContent: nomeRes(r, e.podePular),
+        onclick: () => comando('trocar', { carta: i, res: r }) })))];
+    return linhaCarta(c, res, { aberta: abertas.has(i), mudou: (sim) => (sim ? abertas.add(i) : abertas.delete(i)),
+      nota: pedida && `Troca pedida: ${nomeRes(pedida.res, e.podePular)}`, mais });
+  }));
 }
 
 // ---------- Quem dá as dicas ----------

@@ -145,8 +145,9 @@
       <header class="barra"><h1 tabindex="-1" id="resumo-titulo"></h1></header>
       <div class="par"><button class="mini" data-sala>Abrir sala</button><button class="mini" data-ajustes>Mudar temas</button></div>
       <div class="placar" data-placar></div>
-      <p class="dica" id="resumo-dica"></p>
-      <ul id="resumo-cartas" class="painel"></ul>
+      <ul id="trocas" class="trocas" aria-live="polite"></ul>
+      <p class="dica">Toque na palavra para ver as proibidas. Marcou errado? Toque no resultado para trocar.</p>
+      <ul id="resumo-cartas" class="painel historico"></ul>
       <div class="rodape">
         <button class="placa clara" id="encerrar">Encerrar partida</button>
         <button class="placa verde" id="seguir"></button>
@@ -179,6 +180,7 @@
     <p>Para fiscalizar de longe, toque em “Abrir sala”. Todos podem entrar com o próprio celular, escolher o time e acompanhar o placar e o cronômetro. Na vez do adversário, o juiz de cada time vê a mesma carta no próprio celular, com o botão “Não pode!”, e pode passar o posto a alguém do time em “Alterar juiz”. O pedido para pular uma carta também vai para ele.</p>
     <p>Quem dá as dicas também pode usar o próprio celular: na vez do time, a carta e os botões aparecem nele. Antes de cada rodada, o time escolhe quem vai ser, no aparelho principal ou em qualquer celular do time.</p>
     <p>Quem abriu a sala também pode jogar: em “Jogar com este aparelho”, escreve o nome e escolhe o time. Entre uma rodada e outra, “Mudar temas” troca as cartas sem mexer no placar nem na sala.</p>
+    <p>No fim da rodada, os times veem as palavras no próprio celular. Se um resultado estiver errado, o juiz de cada time pode pedir a troca, e o aparelho principal aprova ou recusa.</p>
     <form method="dialog"><button class="placa preta">Entendi</button></form>
   </dialog>
 

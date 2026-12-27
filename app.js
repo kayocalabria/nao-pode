@@ -1,12 +1,11 @@
 import { TEMAS, TEMPO, METAS, normal, lerCartas, montarBaralho, placar, terminou } from './jogo.js';
 import { sala, configurar, abrir, fechar, publicar } from './sala.js';
 import { qr } from './qr.js';
-import { pintarCarta, ajustar } from './carta.js';
+import { pintarCarta, ajustar, icone, el, RES, nomeRes, pintarResultado, linhaCarta } from './carta.js';
 import { reta, FINAL } from './alerta.js';
 
 const $ = (id) => document.getElementById(id);
 const calmo = matchMedia('(prefers-reduced-motion: reduce)');
-const RES = { acertou: ['Acertou', 'i-certo'], naopode: ['Não pode', 'i-proibido'], pulou: ['Pulou', 'i-pular'] };
 
 // ---------- Memória no aparelho ----------
 const guardado = {
@@ -75,18 +74,6 @@ function mostrar(tela, cor = '') {
   $(tela).querySelector('h1').focus({ preventScroll: true });
   publicar();
 }
-const icone = (id) => {
-  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  s.setAttribute('aria-hidden', 'true');
-  s.append(document.createElementNS(s.namespaceURI, 'use'));
-  s.firstChild.setAttribute('href', `#${id}`);
-  return s;
-};
-const el = (tag, props = {}, ...filhos) => {
-  const e = Object.assign(document.createElement(tag), props);
-  e.append(...filhos);
-  return e;
-};
 let naTela = { times: config.times, pontos: [0, 0] }; // último placar mostrado, para a sala
 function pintarPlacar() {
   const pontos = placar(partida.rodadas);
@@ -398,24 +385,55 @@ function acabou() {
 }
 
 // ---------- Resumo ----------
+let trocas = []; // pedidos dos juízes para mudar um resultado: { carta, res, time, nome }; só este aparelho decide
+const repintar = [];
+function pedirTroca({ numero: rodadaDe, carta, res, time, n }) {
+  const c = partida.rodadas.at(-1).cartas[carta];
+  if (rodadaDe !== numero || !c || !Object.hasOwn(RES, res) || c.res === res) return;
+  trocas = trocas.filter((t) => t.carta !== carta || t.time !== time);
+  trocas.push({ carta, res, time, nome: sala.pessoas.find((p) => p.n === n)?.nome ?? partida.times[time] });
+  trocaPedido = performance.now();
+  sons.pulou(); vibrar([60, 40, 60]);
+  atualizarSeguir();
+}
+function responderTroca(t, sim) {
+  if (performance.now() - trocaPedido < 500) return; // a lista acabou de mudar embaixo do dedo
+  trocaPedido = performance.now();
+  if (sim) {
+    partida.rodadas.at(-1).cartas[t.carta].res = t.res;
+    repintar[t.carta]();
+    salvar();
+  }
+  trocas = trocas.filter((x) => (sim ? x.carta !== t.carta : x !== t));
+  atualizarSeguir();
+}
+function pintarTrocas() {
+  const { cartas } = partida.rodadas.at(-1), nome = (r) => nomeRes(r, partida.pular);
+  $('trocas').replaceChildren(...trocas.map((t) => {
+    const c = cartas[t.carta];
+    return el('li', {}, el('p', { textContent: `${t.nome} (${partida.times[t.time]}) pede para trocar “${c.resposta}” de “${nome(c.res)}” para “${nome(t.res)}”.` }),
+      el('div', { className: 'par' }, el('button', { className: 'placa preta', textContent: 'Recusar', onclick: () => responderTroca(t, false) }),
+        el('button', { className: 'placa verde', textContent: 'Aprovar', onclick: () => responderTroca(t, true) })));
+  }));
+}
+// Com pedido pendente, sair da tela perderia o ponto em discussão: leva até ele.
+const seSemTrocas = (acao) => () => (trocas.length ? $('trocas').scrollIntoView({ block: 'center' }) : acao());
 function resumo() {
   const ultima = partida.rodadas.at(-1);
   $('resumo-titulo').textContent = `Fim da rodada: ${partida.times[ultima.time]}`;
-  $('resumo-dica').textContent = 'Marcou errado? Toque na carta para trocar o resultado.';
-  $('resumo-cartas').replaceChildren(...ultima.cartas.map((c) => {
-    const b = el('button', { type: 'button' });
-    const pintar = () => {
-      const [nome, ic] = RES[c.res], texto = c.res === 'pulou' && !partida.pular ? 'Sem ponto' : nome;
-      b.dataset.res = c.res;
-      b.replaceChildren(el('span', { textContent: c.resposta }), el('span', { className: 'res' }, icone(ic), texto));
-    };
+  trocas = [];
+  $('resumo-cartas').replaceChildren(...ultima.cartas.map((c, i) => {
+    const b = el('button', { type: 'button', className: 'res' });
+    const pintar = () => pintarResultado(b, c.res, partida.pular);
     b.onclick = () => {
       const ordem = Object.keys(RES);
       c.res = ordem[(ordem.indexOf(c.res) + 1) % 3];
+      trocas = trocas.filter((t) => t.carta !== i);
       pintar(); salvar(); atualizarSeguir();
     };
     pintar();
-    return el('li', {}, b);
+    repintar[i] = pintar;
+    return linhaCarta(c, b);
   }));
   atualizarSeguir();
   mostrar('resumo');
@@ -424,7 +442,8 @@ function atualizarSeguir() {
   pintarPlacar();
   const acabouTudo = terminou(partida.rodadas, partida.meta);
   $('encerrar').hidden = acabouTudo;
-  $('seguir').textContent = acabouTudo ? 'Ver resultado' : 'Próxima rodada';
+  pintarTrocas();
+  $('seguir').textContent = trocas.length ? 'Ver pedido' : acabouTudo ? 'Ver resultado' : 'Próxima rodada';
   publicar();
 }
 
@@ -451,8 +470,10 @@ function estado() {
   const fase = rodada ? ($('pausa').open ? 'pausa' : 'jogo') : ['passar', 'resumo', 'fim'].includes(tela) ? tela : 'espera';
   const parada = fase !== 'espera' ? naTela
     : partida && tela !== 'config' ? { times: partida.times, pontos: placar(partida.rodadas) } : { times: config.times, pontos: [0, 0] };
+  const ultima = ['passar', 'resumo'].includes(fase) ? partida.rodadas.at(-1) : null;
+  const historico = ultima ? { time: ultima.time, cartas: ultima.cartas.map(({ resposta, proibidas, res }) => ({ resposta, proibidas, res })) } : undefined;
   const quem = fase === 'passar' ? dicadorDe(daVez()) : dicador;
-  return { fase, ...parada, dicador: quem?.n, podePular: !!partida?.pular, volta: !!rodada?.cartas.length, carta: fase === 'jogo' ? { resposta: atual.resposta, proibidas: atual.proibidas } : undefined, time: r ? r.time : (partida?.rodadas.length ?? 0) % 2, principal: eu ?? undefined, numero, pedido: fase === 'jogo' && pedido, duracao: (partida?.tempo ?? 0) * 1000, desfazer: !!r && marcadaPeloJuiz(r) >= 0,
+  return { fase, ...parada, historico, trocas: fase === 'resumo' ? trocas.map(({ carta, res, time }) => ({ carta, res, time })) : [], dicador: quem?.n, podePular: !!partida?.pular, volta: !!rodada?.cartas.length, carta: fase === 'jogo' ? { resposta: atual.resposta, proibidas: atual.proibidas } : undefined, time: r ? r.time : (partida?.rodadas.length ?? 0) % 2, principal: eu ?? undefined, numero, pedido: fase === 'jogo' && pedido, duracao: (partida?.tempo ?? 0) * 1000, desfazer: !!rodada && marcadaPeloJuiz(rodada) >= 0,
     restante: Math.round(fase === 'jogo' ? restante - (performance.now() - marca) : restante ?? 0) };
 }
 let apagarAviso;
@@ -474,7 +495,9 @@ function negarPulo() {
   avisar('O juiz não deixou pular.');
   publicar();
 }
-function comando({ tipo, time, numero: carta, n, para }) {
+function comando(m) {
+  const { tipo, time, numero: carta, n, para } = m;
+  if (tipo === 'trocar') { if (document.body.dataset.tela === 'resumo') pedirTroca(m); return; }
   if (document.body.dataset.tela === 'passar' && time === daVez()) {
     if (tipo === 'dicador' && (para === null || doTime(time).some((p) => p.n === para))) escolherDicador(time, para);
     if (tipo === 'comecar' && dicadorDe(time)?.n === n) {
@@ -484,22 +507,19 @@ function comando({ tipo, time, numero: carta, n, para }) {
     }
     return;
   }
-  const r = ultimaRodada();
-  if (rodada && dicador?.n === n && time === rodada.time) return comandoDicador(tipo, carta);
-  if (!r || time !== 1 - r.time) return; // só o time adversário fiscaliza
-  if (tipo === 'naopode') { if (rodada && carta === numero) responder('naopode', true); return; }
+  if (!rodada) return;
+  if (dicador?.n === n && time === rodada.time) return comandoDicador(tipo, carta);
+  if (time !== 1 - rodada.time) return; // só o time adversário fiscaliza
+  if (tipo === 'naopode') { if (carta === numero) responder('naopode', true); return; }
   if (tipo === 'pular' || tipo === 'negar') {
-    if (!rodada || !pedido || carta !== numero) return;
+    if (!pedido || carta !== numero) return;
     return tipo === 'pular' ? responder('pulou', true) : negarPulo();
   }
   if (tipo !== 'desfazer') return;
-  const i = marcadaPeloJuiz(r);
+  const i = marcadaPeloJuiz(rodada);
   if (i < 0) return;
-  const texto = `${partida.times[time]} desfez o “Não pode”.`;
-  if (rodada) { desfazer(i); return avisar(texto); }
-  r.cartas[i].res = 'pulou';
-  salvar(); resumo();
-  $('resumo-dica').textContent = texto;
+  desfazer(i);
+  avisar(`${partida.times[time]} desfez o “Não pode”.`);
 }
 function pintarSala() {
   const { codigo, link, situacao, juizes, total } = sala;
@@ -577,8 +597,8 @@ $('trazer').onclick = () => {
 };
 $('pausar').onclick = pausar;
 $('desfazer').onclick = () => { if (performance.now() - trocaPedido >= 500) desfazer(); };
-$('seguir').onclick = () => (terminou(partida.rodadas, partida.meta) ? fim() : passar());
-$('encerrar').onclick = () => { $('confirmar').returnValue = ''; $('confirmar').showModal(); };
+$('seguir').onclick = seSemTrocas(() => (terminou(partida.rodadas, partida.meta) ? fim() : passar()));
+$('encerrar').onclick = seSemTrocas(() => { $('confirmar').returnValue = ''; $('confirmar').showModal(); });
 $('confirmar').onclose = () => { if ($('confirmar').returnValue === 'sim') fim(); };
 $('revanche').onclick = novaPartida;
 $('mudar').onclick = abrirConfig;

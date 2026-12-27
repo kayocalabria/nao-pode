@@ -18,3 +18,32 @@ export function ajustar(raiz) {
     if (h.scrollHeight <= h.clientHeight + 1 && h.scrollWidth <= h.clientWidth) return;
   }
 }
+
+export const icone = (id) => {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('aria-hidden', 'true');
+  s.append(document.createElementNS(s.namespaceURI, 'use'));
+  s.firstChild.setAttribute('href', `#${id}`);
+  return s;
+};
+export const el = (tag, props = {}, ...filhos) => {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...filhos);
+  return e;
+};
+
+// ---------- Histórico da rodada, no aparelho principal e nos convidados ----------
+export const RES = { acertou: ['Acertou', 'i-certo'], naopode: ['Não pode', 'i-proibido'], pulou: ['Pulou', 'i-pular'] };
+export const nomeRes = (res, podePular) => (res === 'pulou' && !podePular ? 'Sem ponto' : RES[res][0]);
+export function pintarResultado(alvo, res, podePular) {
+  alvo.dataset.res = res;
+  alvo.replaceChildren(icone(RES[res][1]), nomeRes(res, podePular));
+}
+/** Tocar na palavra mostra as proibidas; `mais` entra embaixo delas. */
+export function linhaCarta({ resposta, proibidas }, resultado, { aberta = false, mudou, nota, mais = [] } = {}) {
+  const detalhe = el('div', { className: 'detalhe', hidden: !aberta }, el('p', { textContent: `Não podia dizer: ${proibidas.join(', ')}.` }), ...mais);
+  const b = el('button', { type: 'button', className: 'palavra', ariaExpanded: String(aberta) }, resposta);
+  if (nota) b.append(el('small', { textContent: nota }));
+  b.onclick = () => { detalhe.hidden = !detalhe.hidden; b.ariaExpanded = String(!detalhe.hidden); mudou?.(!detalhe.hidden); };
+  return el('li', {}, el('div', { className: 'linha' }, b, resultado), detalhe);
+}

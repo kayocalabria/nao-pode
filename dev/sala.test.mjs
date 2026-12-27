@@ -146,6 +146,24 @@ test('juiz devolve o posto a quem joga no aparelho principal do mesmo time', { t
   assert.equal((await ana.ate((m) => m.juizes[1] === null)).juizes[0].nome, 'Caio');
 });
 
+test('histórico chega aos times e só o juiz pede troca de resultado', { timeout: 5000 }, async () => {
+  const historico = { time: 0, cartas: Array.from({ length: 80 }, () => ({ resposta: 'Sol', proibidas: ['luz', 'dia', 'calor', 'praia', 'verão'], res: 'pulou' })) };
+  assert.equal((await publicar('ST23', { fase: 'resumo', time: 0, numero: 9, historico })).status, 200); // passa dos 4 KB dos outros pedidos
+  const ana = await participar('ST23', 'ana', 'Ana', 0, true);
+  await participar('ST23', 'bia', 'Bia', 0);
+  await participar('ST23', 'caio', 'Caio', 1, true);
+  assert.deepEqual((await ana.ate((m) => m.eu)).historico, historico);
+  const host = await ouvir('ST23', `chave=${CHAVE}`);
+  const troca = { tipo: 'trocar', numero: 9, carta: 2, res: 'acertou' };
+  assert.equal(await pedir('ST23', 'comando', { id: 'bia', ...troca }), 403);
+  assert.equal(await pedir('ST23', 'comando', { id: 'ana', ...troca, res: 'outro' }), 400);
+  assert.equal(await pedir('ST23', 'comando', { id: 'ana', ...troca, carta: 'x' }), 400);
+  for (const [id, time] of [['ana', 0], ['caio', 1]]) {
+    assert.equal(await pedir('ST23', 'comando', { id, ...troca }), 204);
+    assert.deepEqual(await host.ate((m) => m.n === num(id)), { ...troca, time, n: num(id) });
+  }
+});
+
 test('depois de o servidor reiniciar, o juiz retoma o posto sem tomar o de outro', { timeout: 5000 }, async () => {
   await publicar('GH89', { fase: 'jogo' });
   const ana = await participar('GH89', 'ana', 'Ana', 0, true);
@@ -158,9 +176,10 @@ test('sala recusa chave errada, corpo grande e pedido inválido', { timeout: 500
   await publicar('CD45', { fase: 'espera' });
   assert.equal((await publicar('CD45', {}, 'OUTRACHAVE123456')).status, 409);
   assert.equal((await publicar('EF67', {}, 'curta')).status, 400);
-  assert.equal((await publicar('CD45', { x: 'a'.repeat(5000) })).status, 400);
+  assert.equal((await publicar('CD45', { x: 'a'.repeat(70_000) })).status, 400);
   assert.equal((await publicar('CD45', null)).status, 400);
   await participar('CD45', 'ana', 'Ana', 0, true);
+  assert.equal(await pedir('CD45', 'comando', { id: 'ana', tipo: 'naopode', numero: 1, x: 'a'.repeat(5000) }), 400);
   assert.equal(await pedir('CD45', 'comando', { id: 'ana', tipo: 'outro', numero: 1 }), 400);
   assert.equal(await pedir('CD45', 'comando', { tipo: 'naopode', numero: 1 }), 403);
   assert.equal(await pedir('CD45', 'entrar', { id: 'fora', nome: 'Zé', time: 0 }), 403);
