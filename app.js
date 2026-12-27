@@ -15,7 +15,7 @@ const guardado = {
 };
 const config = { times: ['Time Azul', 'Time Amarelo'], tempo: 60, meta: 20, temas: ['geral'], pular: false, permissao: true, som: true, ...guardado.ler('np-config', {}) };
 const vistas = new Set(guardado.ler('np-vistas', []));
-let partida = guardado.ler('np-partida', null); // { times, tempo, meta, temas, pular, permissao, rodadas }
+let partida = guardado.ler('np-partida', null); // { times, tempo, meta, temas, pular, permissao, dicas, rodadas }
 
 // ---------- Cartas ----------
 const cartas = {};
@@ -59,7 +59,7 @@ let trava;
 async function manterAcesa(sim) {
   try {
     if (!sim) { await trava?.release(); trava = null; return; }
-    trava = await navigator.wakeLock?.request('screen');
+    if (!trava || trava.released) trava = await navigator.wakeLock?.request('screen');
   } catch { /* o navegador recusou: a tela só apaga no tempo normal */ }
 }
 
@@ -163,30 +163,63 @@ $('form').onsubmit = (e) => { e.preventDefault(); if (config.temas.length) novaP
 let rodada = null; // { time, cartas: [{ resposta, proibidas, res, juiz }] }
 let numero = 0; // muda a cada carta mostrada: um toque atrasado do juiz não vale para a carta seguinte
 let atual, restante, marca, quadro, ultimoToque = 0;
+let dicador = null; // quem dá as dicas no próprio celular nesta rodada; null = neste aparelho
+let fiscalAqui = false; // com o dicador em outro celular e sem juiz adversário na sala, este aparelho fiscaliza
+let trocaPedido = 0;
 let pedido = false; // esperando o juiz adversário deixar pular a carta atual
 
 async function novaPartida() {
   try { await carregando; } catch { return; }
   const { times, tempo, meta, temas, pular, permissao } = config;
-  partida = { times: [...times], tempo, meta, temas: [...temas], pular, permissao, rodadas: [] };
+  partida = { times: [...times], tempo, meta, temas: [...temas], pular, permissao, dicas: {}, rodadas: [] };
   baralho = [];
   salvar();
   passar();
 }
 const salvar = () => { guardado.gravar('np-partida', partida); guardado.gravar('np-vistas', [...vistas]); };
 
-function passar() {
-  const time = partida.rodadas.length % 2;
-  pintarPlacar();
+const daVez = () => partida.rodadas.length % 2;
+const doTime = (time) => (sala.situacao === 'aberta' ? sala.pessoas.filter((p) => p.time === time) : []);
+// Sem escolha do time, a carta vai para o juiz dele ou para o primeiro que entrou; sem ninguém na sala, fica aqui.
+function dicadorDe(time) {
+  const todos = doTime(time), n = partida.dicas?.[time];
+  if (n === null) return null;
+  return todos.find((p) => p.n === n) ?? todos.find((p) => p.n === sala.juizes[time]?.n) ?? todos[0] ?? null;
+}
+function escolherDicador(time, n) {
+  (partida.dicas ??= {})[time] = n;
+  salvar(); pintarPassar(); publicar();
+}
+let opcoes = '';
+function pintarPassar() {
+  const time = daVez(), d = dicadorDe(time), todos = doTime(time), chave = JSON.stringify(todos);
   $('passar-titulo').textContent = `${partida.times[time]}, é a sua vez`;
-  $('passar-texto').textContent = `Entregue o aparelho para quem vai dar as dicas. São ${partida.tempo} segundos.`;
-  mostrar('passar', String(time));
+  $('passar-texto').textContent = !d ? `Entregue o aparelho para quem vai dar as dicas. São ${partida.tempo} segundos.`
+    : `A carta vai para o celular de ${d.nome}, que começa a rodada por lá.${juizAdversario(time) ? '' : ` Este aparelho fiscaliza: deixe com alguém do ${partida.times[1 - time]}.`}`;
+  $('pronto').hidden = !!d;
+  $('escolha').hidden = !todos.length;
+  if (chave !== opcoes) { // não redesenha com a lista aberta
+    opcoes = chave;
+    $('dicador').replaceChildren(...todos.map((p) => new Option(p.nome, p.n)), new Option('Este aparelho', ''));
+  }
+  $('dicador').value = d?.n ?? '';
+}
+$('dicador').onchange = (e) => escolherDicador(daVez(), e.target.value ? Number(e.target.value) : null);
+function passar() {
+  pintarPlacar();
+  pintarPassar();
+  if (sala.codigo) manterAcesa(true); // com a tela apagada, os outros celulares ficariam sem resposta
+  mostrar('passar', String(daVez()));
 }
 
 async function comecarRodada() {
   ligarAudio();
   try { await carregando; } catch { return; }
-  rodada = { time: partida.rodadas.length % 2, cartas: [] };
+  if (document.body.dataset.tela !== 'passar') return; // dois toques em "Estou pronto"
+  rodada = { time: daVez(), cartas: [] };
+  dicador = dicadorDe(rodada.time);
+  // Decidido uma vez por rodada: se o juiz cair no meio, a carta não pode surgir aqui na frente de quem adivinha.
+  fiscalAqui = !!dicador && !juizAdversario();
   restante = partida.tempo * 1000;
   mostrar('jogo', String(rodada.time));
   pintarPlacar();
@@ -199,10 +232,10 @@ function virar(carta = comprar()) {
   numero++;
   $('desfazer').disabled = !rodada.cartas.length;
   pedir(false);
-  pintarCarta($('carta'), atual);
+  if (!$('carta').hidden) pintarCarta($('carta'), atual);
   publicar();
 }
-addEventListener('resize', () => { if (rodada) ajustar($('carta')); });
+addEventListener('resize', () => { if (rodada && !$('carta').hidden) ajustar($('carta')); });
 function correr() {
   marca = performance.now();
   cancelAnimationFrame(quadro);
@@ -228,6 +261,7 @@ function pintarRelogio(s) {
 
 // A carta antiga sai por cima da nova, sem travar os botões.
 function despedir(res) {
+  if ($('carta').hidden) return;
   const velha = $('carta').cloneNode(true);
   velha.classList.add('saindo');
   velha.ariaHidden = 'true';
@@ -249,17 +283,33 @@ function despedir(res) {
 }
 function pedir(sim) {
   pedido = sim;
-  $('pular').hidden = !partida.pular;
+  pintarControles();
   $('pular').setAttribute('aria-disabled', sim);
   $('pular-texto').textContent = sim ? 'Pedindo' : 'Pular';
 }
-const juizAdversario = () => sala.situacao === 'aberta' && !!sala.juizes[1 - rodada.time]?.presente;
+function pintarControles() {
+  const longe = !!dicador, soPlacar = longe && !fiscalAqui, pede = fiscalAqui && pedido;
+  if ($('deixar').hidden === pede) trocaPedido = performance.now();
+  $('carta').hidden = soPlacar;
+  $('longe').hidden = !soPlacar;
+  $('longe').firstElementChild.textContent = longe ? `${dicador.nome} dá as dicas no próprio celular` : '';
+  $('acertou').hidden = longe;
+  $('naopode').hidden = soPlacar;
+  $('pular').hidden = longe || !partida.pular;
+  $('desfazer').hidden = soPlacar || pede;
+  $('pausar').hidden = pede;
+  $('deixar').hidden = $('negar').hidden = !pede;
+  $('trazer').hidden = !longe || doTime(rodada.time).some((p) => p.n === dicador.n);
+  if (longe) $('trazer').textContent = `${dicador.nome} saiu. Dar as dicas aqui`;
+}
+const juizAdversario = (time = rodada.time) => sala.situacao === 'aberta' && !!sala.juizes[1 - time]?.presente;
 // Sem juiz adversário na sala não há a quem pedir: pula direto, como num aparelho só.
 function pular() {
   if (!rodada || !partida.pular || pedido) return;
-  if (!partida.permissao || !juizAdversario()) return responder('pulou');
+  if (!partida.permissao || !(fiscalAqui || juizAdversario())) return responder('pulou');
   if (document.querySelector('dialog[open]') || performance.now() - ultimoToque < 350) return;
   pedir(true);
+  if (fiscalAqui) avisar(`${partida.times[rodada.time]} quer pular`);
   publicar();
 }
 function responder(res, juiz = false) {
@@ -294,18 +344,19 @@ function pausar() {
 }
 $('pausa').onclose = () => { if ($('pausa').returnValue === 'terminar') return acabou(); correr(); publicar(); };
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) pausar(); else if (rodada) manterAcesa(true);
+  if (document.hidden) pausar(); else if (rodada || sala.codigo) manterAcesa(true);
 });
 
 function acabou() {
   cancelAnimationFrame(quadro);
   reta(null);
   sons.fim();
-  manterAcesa(false);
+  manterAcesa(!!sala.codigo);
   // A carta que ficou na mão entra como pulada; o resumo deixa corrigir se acertaram no último segundo.
   rodada.cartas.push({ ...atual, res: 'pulou', juiz: false });
   partida.rodadas.push(rodada);
-  rodada = null;
+  rodada = dicador = null;
+  fiscalAqui = false;
   salvar();
   resumo();
 }
@@ -358,13 +409,14 @@ function fim() {
 // ---------- Sala: juiz de cada time, placar e cronômetro para todos ----------
 const ultimaRodada = () => rodada ?? (document.body.dataset.tela === 'resumo' ? partida.rodadas.at(-1) : null);
 const marcadaPeloJuiz = (r) => r.cartas.findLastIndex((c) => c.res === 'naopode' && c.juiz);
-// A carta só vai com a rodada correndo, e o servidor a entrega apenas ao juiz do time adversário.
+// A carta só vai com a rodada correndo, e o servidor a entrega apenas ao dicador e ao juiz do time adversário.
 function estado() {
   const tela = document.body.dataset.tela, r = ultimaRodada();
   const fase = rodada ? ($('pausa').open ? 'pausa' : 'jogo') : ['passar', 'resumo', 'fim'].includes(tela) ? tela : 'espera';
   const parada = fase !== 'espera' ? naTela
     : partida && tela !== 'config' ? { times: partida.times, pontos: placar(partida.rodadas) } : { times: config.times, pontos: [0, 0] };
-  return { fase, ...parada, carta: fase === 'jogo' ? { resposta: atual.resposta, proibidas: atual.proibidas } : undefined, time: r ? r.time : (partida?.rodadas.length ?? 0) % 2, numero, pedido: fase === 'jogo' && pedido, duracao: (partida?.tempo ?? 0) * 1000, desfazer: !!r && marcadaPeloJuiz(r) >= 0,
+  const quem = fase === 'passar' ? dicadorDe(daVez()) : dicador;
+  return { fase, ...parada, dicador: quem?.n, podePular: !!partida?.pular, volta: !!rodada?.cartas.length, carta: fase === 'jogo' ? { resposta: atual.resposta, proibidas: atual.proibidas } : undefined, time: r ? r.time : (partida?.rodadas.length ?? 0) % 2, numero, pedido: fase === 'jogo' && pedido, duracao: (partida?.tempo ?? 0) * 1000, desfazer: !!r && marcadaPeloJuiz(r) >= 0,
     restante: Math.round(fase === 'jogo' ? restante - (performance.now() - marca) : restante ?? 0) };
 }
 let apagarAviso;
@@ -373,17 +425,34 @@ function avisar(texto) {
   $('aviso').textContent = texto;
   apagarAviso = setTimeout(() => { $('aviso').textContent = ''; }, 2200);
 }
-function comando({ tipo, time, numero: carta }) {
+function comandoDicador(tipo, carta) {
+  if (tipo === 'pausar') return pausar();
+  if (tipo === 'continuar') { if ($('pausa').open) $('pausa').close('voltar'); return; }
+  if (carta !== numero) return;
+  if (tipo === 'pular') return pular();
+  if (tipo === 'desfazer') return desfazer();
+  if (tipo === 'acertou' || tipo === 'naopode') responder(tipo);
+}
+function negarPulo() {
+  pedir(false);
+  avisar('O juiz não deixou pular.');
+  publicar();
+}
+function comando({ tipo, time, numero: carta, n, para }) {
+  if (document.body.dataset.tela === 'passar' && time === daVez()) {
+    if (tipo === 'dicador' && (para === null || doTime(time).some((p) => p.n === para))) escolherDicador(time, para);
+    if (tipo === 'comecar' && dicadorDe(time)?.n === n) { if ($('sala').open) $('sala').close(); comecarRodada(); }
+    return;
+  }
   const r = ultimaRodada();
+  if (rodada && dicador?.n === n && time === rodada.time) return comandoDicador(tipo, carta);
   if (!r || time !== 1 - r.time) return; // só o time adversário fiscaliza
   if (tipo === 'naopode') { if (rodada && carta === numero) responder('naopode', true); return; }
-  if (tipo !== 'desfazer') {
+  if (tipo === 'pular' || tipo === 'negar') {
     if (!rodada || !pedido || carta !== numero) return;
-    if (tipo === 'pular') return responder('pulou', true);
-    pedir(false);
-    avisar('O juiz não deixou pular.');
-    return publicar();
+    return tipo === 'pular' ? responder('pulou', true) : negarPulo();
   }
+  if (tipo !== 'desfazer') return;
   const i = marcadaPeloJuiz(r);
   if (i < 0) return;
   const texto = `${partida.times[time]} desfez o “Não pode”.`;
@@ -394,7 +463,9 @@ function comando({ tipo, time, numero: carta }) {
 }
 function pintarSala() {
   const { codigo, link, situacao, juizes, total } = sala;
-  if (rodada && pedido && !juizAdversario()) { pedir(false); avisar('O juiz saiu da sala. Toque em Pular de novo.'); publicar(); }
+  if (rodada && pedido && !fiscalAqui && !juizAdversario()) { pedir(false); avisar('O juiz saiu da sala. Toque em Pular de novo.'); publicar(); }
+  if (rodada) pintarControles();
+  if (document.body.dataset.tela === 'passar') { pintarPassar(); publicar(); }
   for (const b of document.querySelectorAll('[data-sala]')) b.textContent = codigo ? `Sala ${codigo}` : 'Abrir sala';
   if (codigo) guardado.gravar('np-sala', { codigo, chave: sala.chave }); else guardado.gravar('np-sala', null);
   const aberta = situacao === 'aberta';
@@ -429,8 +500,17 @@ $('pronto').onclick = comecarRodada;
 $('acertou').onclick = () => responder('acertou');
 $('naopode').onclick = () => responder('naopode');
 $('pular').onclick = pular;
+// "Deixar" e "Não deixar" tomam o lugar de "Desfazer" e "Pausar": um toque logo após a troca era para o botão anterior.
+$('deixar').onclick = () => { if (performance.now() - trocaPedido >= 500) responder('pulou', true); };
+$('negar').onclick = () => { if (performance.now() - trocaPedido >= 500) negarPulo(); };
+$('trazer').onclick = () => {
+  dicador = null; fiscalAqui = false;
+  pedir(false);
+  pintarCarta($('carta'), atual);
+  publicar();
+};
 $('pausar').onclick = pausar;
-$('desfazer').onclick = () => desfazer();
+$('desfazer').onclick = () => { if (performance.now() - trocaPedido >= 500) desfazer(); };
 $('seguir').onclick = () => (terminou(partida.rodadas, partida.meta) ? fim() : passar());
 $('encerrar').onclick = () => { $('confirmar').returnValue = ''; $('confirmar').showModal(); };
 $('confirmar').onclose = () => { if ($('confirmar').returnValue === 'sim') fim(); };
@@ -439,12 +519,11 @@ $('mudar').onclick = abrirConfig;
 addEventListener('keydown', (e) => {
   if (!rodada || e.repeat || e.metaKey || e.ctrlKey || e.altKey || $('pausa').open) return;
   if (e.key === 'Escape') { e.preventDefault(); return pausar(); }
-  if (e.key.toLowerCase() === 'z') return desfazer();
-  if (e.key.toLowerCase() === 'p') return pular();
-  const res = { a: 'acertou', n: 'naopode' }[e.key.toLowerCase()];
-  if (res) responder(res);
+  const botao = $({ a: 'acertou', n: 'naopode', p: 'pular', z: 'desfazer' }[e.key.toLowerCase()]);
+  if (botao && !botao.hidden) botao.click();
 });
 
+addEventListener('click', ligarAudio, { capture: true, once: true }); // a rodada pode começar por outro celular, sem toque aqui
 inicio();
 const salaSalva = guardado.ler('np-sala', null);
 if (salaSalva) abrir(salaSalva);

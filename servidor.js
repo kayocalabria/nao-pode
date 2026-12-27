@@ -2,6 +2,7 @@
 // aqui só ficam, em memória, o último placar, quem está na sala e quem é o juiz de cada time.
 // shortcut: salas em memória de um processo só; se o servidor reiniciar, o aparelho principal recria a sala sozinho.
 import { createServer } from 'node:http';
+import { createHash } from 'node:crypto';
 import { readFile, stat } from 'node:fs/promises';
 import { networkInterfaces } from 'node:os';
 import { extname } from 'node:path';
@@ -10,23 +11,31 @@ import { fileURLToPath } from 'node:url';
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json',
   '.txt': 'text/plain; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
 const PUBLICO = /^\/(cartas\/[a-z]+\.txt|fontes\/[a-z-]+\.woff2|[a-z0-9-]+\.(html|css|js|svg|png)|manifest\.json)$/;
+const COMANDOS = { juiz: ['naopode', 'desfazer', 'pular', 'negar'], dicador: ['comecar', 'acertou', 'naopode', 'pular', 'desfazer', 'pausar', 'continuar'] };
+// Número público de cada celular: sai do id, para continuar o mesmo se a conexão cair ou o servidor reiniciar.
+const numeroDe = (id) => createHash('sha256').update(id).digest().readUIntBE(0, 6);
 const MAX_SALAS = 500, MAX_CONVIDADOS = 60, VALIDADE = 60 * 60 * 1000;
 
 export function criarServidor() {
-  // codigo -> { chave, estado, host, visto, convidados: Map(resposta, id), pessoas: Map(id, { n, nome, time }), juizes: [id, id], proximo }
+  // codigo -> { chave, estado, host, visto, convidados: Map(resposta, id), pessoas: Map(id, { n, nome, time }), juizes: [id, id] }
   // O id é o segredo de cada celular; para os outros só vai o número n.
   const salas = new Map();
   const enviar = (res, dados) => res.write(`data: ${JSON.stringify(dados)}\n\n`);
   const naSala = (s, id) => [...s.convidados.values()].includes(id);
   const juizes = (s) => s.juizes.map((id) => { const p = s.pessoas.get(id); return p ? { n: p.n, nome: p.nome, presente: naSala(s, id) } : null; });
+  const daDicas = (s, p) => p.n === s.estado.dicador && p.time === s.estado.time;
+  const presentes = (s) => [...s.pessoas].filter(([id]) => naSala(s, id)).map(([, p]) => p);
   function avisarConvidados(s) {
     const { carta, ...aberto } = s.estado, fiscal = aberto.fase === 'jogo' ? s.juizes[1 - aberto.time] : null;
-    const comum = { ...aberto, juizes: juizes(s), pessoas: [...s.pessoas].filter(([id]) => naSala(s, id)).map(([, p]) => p) };
-    for (const [c, id] of s.convidados) enviar(c, { ...comum, eu: s.pessoas.get(id)?.n ?? null, carta: id && id === fiscal ? carta : undefined }); // a carta só vai para quem fiscaliza
+    const comum = { ...aberto, juizes: juizes(s), pessoas: presentes(s) };
+    for (const [c, id] of s.convidados) {
+      const p = s.pessoas.get(id), ve = p && (id === fiscal || (aberto.fase === 'jogo' && daDicas(s, p))); // a carta só vai para quem dá as dicas e para quem fiscaliza
+      enviar(c, { ...comum, eu: p?.n ?? null, carta: ve ? carta : undefined });
+    }
   }
   function avisarTodos(s) {
     avisarConvidados(s);
-    if (s.host) enviar(s.host, { tipo: 'presenca', juizes: juizes(s), total: new Set(s.convidados.values()).size });
+    if (s.host) enviar(s.host, { tipo: 'presenca', juizes: juizes(s), pessoas: presentes(s), total: new Set(s.convidados.values()).size });
   }
   function encerrar(codigo, s) {
     salas.delete(codigo);
@@ -77,7 +86,7 @@ export function criarServidor() {
       if (s && s.chave !== chave) return fim(409); // código já usado por outra partida
       if (!s) {
         if (salas.size >= MAX_SALAS) return fim(503);
-        salas.set(codigo, s = { chave, host: null, convidados: new Map(), pessoas: new Map(), juizes: [null, null], proximo: 1 });
+        salas.set(codigo, s = { chave, host: null, convidados: new Map(), pessoas: new Map(), juizes: [null, null] });
       }
       s.estado = estado; s.visto = Date.now();
       avisarConvidados(s);
@@ -98,7 +107,7 @@ export function criarServidor() {
       if (time === null) { s.pessoas.delete(id); s.juizes = s.juizes.map((j) => (j === id ? null : j)); avisarTodos(s); return fim(204); }
       if (![0, 1].includes(time) || typeof nome !== 'string' || !nome.trim()) return fim(400);
       if (s.juizes[1 - time] === id) s.juizes[1 - time] = null;
-      s.pessoas.set(id, { n: s.pessoas.get(id)?.n ?? s.proximo++, nome: nome.trim().slice(0, 14), time });
+      s.pessoas.set(id, { n: numeroDe(id), nome: nome.trim().slice(0, 14), time });
       if (juiz === true && !s.juizes[time]) s.juizes[time] = id; // o servidor reiniciou: o juiz retoma o posto
       avisarTodos(s);
       return fim(204);
@@ -116,11 +125,13 @@ export function criarServidor() {
       avisarTodos(s);
       return fim(204);
     }
-    const { tipo, numero } = pedido;
-    if (!['naopode', 'desfazer', 'pular', 'negar'].includes(tipo) || !Number.isInteger(numero)) return fim(400);
-    if (atual !== id) return fim(403);
+    const { tipo, numero, para } = pedido;
+    if (tipo === 'dicador' ? para !== null && !Number.isInteger(para) : ![...COMANDOS.juiz, ...COMANDOS.dicador].includes(tipo)) return fim(400);
+    if (!Number.isInteger(numero)) return fim(400);
+    // Qualquer um do time escolhe quem dá as dicas; o resto é só do dicador da vez ou do juiz.
+    if (tipo !== 'dicador' && !(daDicas(s, pessoa) ? COMANDOS.dicador : atual === id ? COMANDOS.juiz : []).includes(tipo)) return fim(403);
     if (!s.host) return fim(409);
-    enviar(s.host, { tipo, time, numero });
+    enviar(s.host, { tipo, time, numero, n: pessoa.n, para });
     fim(204);
   }
 

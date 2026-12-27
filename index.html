@@ -100,6 +100,7 @@
       <div class="centro">
         <h1 tabindex="-1" id="passar-titulo"></h1>
         <p id="passar-texto"></p>
+        <label class="escolha" id="escolha"><span>Quem dá as dicas</span><select id="dicador"></select></label>
       </div>
       <div class="acoes">
         <button class="placa preta" id="pronto">Estou pronto</button>
@@ -122,14 +123,19 @@
           <div class="alvo"><svg class="mao" aria-hidden="true"><use href="#mao"/></svg><h2 id="resposta"></h2></div>
           <div class="vetadas"><svg class="mao" aria-hidden="true"><use href="#mao"/></svg><ul id="proibidas" aria-label="Palavras proibidas"></ul></div>
         </article>
+        <div class="longe" id="longe"><h2></h2><p>A carta não aparece neste aparelho.</p></div>
       </div>
-      <div class="comandos">
+      <button class="placa preta" id="trazer" hidden></button>
+      <div class="comandos"><div class="altas">
         <button class="placa verde" id="acertou"><svg><use href="#i-certo"/></svg>Acertou<kbd>A</kbd></button>
         <button class="placa vermelha" id="naopode"><svg><use href="#i-proibido"/></svg>Não pode!<kbd>N</kbd></button>
+      </div><div class="baixas">
         <button class="placa clara" id="pular"><svg><use href="#i-pular"/></svg><span id="pular-texto">Pular</span><kbd>P</kbd></button>
         <button class="placa clara" id="desfazer"><svg><use href="#i-desfazer"/></svg>Desfazer<kbd>Z</kbd></button>
         <button class="placa clara" id="pausar"><svg><use href="#i-pausa"/></svg>Pausar<kbd>Esc</kbd></button>
-      </div>
+        <button class="placa verde" id="deixar">Deixar pular</button>
+        <button class="placa preta" id="negar">Não deixar</button>
+      </div></div>
     </section>
 
     <section id="resumo" class="tela" hidden>
@@ -167,6 +173,7 @@
     </dl>
     <p>Também não pode fazer mímica, imitar sons, falar em outro idioma, soletrar ou usar palavras da mesma família, como “cantar” para “cantor”.</p>
     <p>Para fiscalizar de longe, toque em “Abrir sala”. Todos podem entrar com o próprio celular, escolher o time e acompanhar o placar e o cronômetro. Na vez do adversário, o juiz de cada time vê a mesma carta no próprio celular, com o botão “Não pode!”, e pode passar o posto a alguém do time em “Alterar juiz”. O pedido para pular uma carta também vai para ele.</p>
+    <p>Quem dá as dicas também pode usar o próprio celular: na vez do time, a carta e os botões aparecem nele. Antes de cada rodada, o time escolhe quem vai ser, no aparelho principal ou em qualquer celular do time.</p>
     <form method="dialog"><button class="placa preta">Entendi</button></form>
   </dialog>
 

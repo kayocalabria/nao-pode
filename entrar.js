@@ -1,4 +1,4 @@
-// Celular do convidado: placar e cronômetro para todos; espelho da carta e botão "Não pode!" para o juiz do time adversário.
+// Celular do convidado: placar e cronômetro para todos; carta e controles para quem dá as dicas; espelho da carta e botão "Não pode!" para o juiz do time adversário.
 import { reta, FINAL } from './alerta.js';
 import { pintarCarta, ajustar } from './carta.js';
 
@@ -37,6 +37,15 @@ function conectar() {
       bloquear(1200);
       if (eu.juiz) { avisar(`Ponto para ${e.times[eu.time]}`, 1800); vibrar(60); }
     }
+    if (souDicador()) {
+      const era = antes?.eu === e.eu && antes.dicador === e.eu && antes.time === e.time;
+      if (!era || (antes.fase !== 'passar' && e.fase === 'passar')) vibrar([80, 60, 80]);
+      if (antes?.fase === 'jogo' && e.fase === 'jogo') {
+        if (e.numero !== antes.numero) cartaNova = performance.now();
+        else if (antes.pedido && !e.pedido) avisar('O juiz não liberou o pulo.', 2500);
+        if (e.pontos[1 - e.time] > antes.pontos[1 - e.time]) { cartaNova = performance.now() + 700; avisar(`Não pode! Ponto para ${e.times[1 - e.time]}`, 1800); vibrar([90, 40, 160]); }
+      }
+    }
     pintar();
   };
   f.onerror = () => {
@@ -55,6 +64,8 @@ async function entrar() {
   entrando = false;
   if (!ok) avisar('Não consegui entrar no time. Tentando de novo…', 3000);
 }
+const souDicador = () => typeof eu.time === 'number' && e.eu !== null && e.dicador === e.eu && e.time === eu.time;
+let cartaNova = 0; // um toque logo após a troca de carta era para a anterior
 function conferirJuiz() {
   const sou = e.juizes[eu.time]?.n === e.eu;
   if (sou === eu.juiz) return;
@@ -86,7 +97,7 @@ function bloquear(ms) {
 }
 
 let cartaNaTela = '';
-addEventListener('resize', () => { if (cartaNaTela) ajustar($('mesa')); });
+addEventListener('resize', () => { if (cartaNaTela) ajustar($(document.body.dataset.tela === 'dica' ? 'mesa-dica' : 'mesa')); });
 function pintar() {
   pintarRelogio();
   if (FORA.includes(e.fase)) {
@@ -125,6 +136,18 @@ function pintar() {
     }
     return;
   }
+  if (fase === 'jogo' && souDicador() && e.carta) {
+    mostrar('dica', String(eu.time));
+    const chave = JSON.stringify(e.carta);
+    if (chave !== cartaNaTela) pintarCarta($('mesa-dica'), e.carta);
+    cartaNaTela = chave;
+    const pular = document.querySelector('[data-dica=pular]');
+    pular.hidden = !e.podePular;
+    pular.setAttribute('aria-disabled', !!e.pedido);
+    pular.lastElementChild.textContent = e.pedido ? 'Pedindo' : 'Pular';
+    document.querySelector('[data-dica=desfazer]').disabled = !e.volta;
+    return;
+  }
   cartaNaTela = '';
 
   const [a, b] = pontos, frente = a === b ? null : a > b ? 0 : 1;
@@ -143,9 +166,36 @@ function pintar() {
   $('ranking-juiz').textContent = !jogador ? '' : eu.juiz ? `Você é o juiz: ${times[eu.time]}`
     : !juiz ? `Falta um juiz: ${times[eu.time]}` : vago ? `${juiz.nome} (juiz) saiu da sala` : `Juiz do seu time: ${juiz.nome}`;
   $('assumir').hidden = !vago || eu.juiz;
+  pintarDicador();
   document.querySelector('#ranking [data-alterar]').hidden = !eu.juiz;
   $('trocar').textContent = jogador ? 'Trocar de time' : 'Entrar em um time';
   mostrar('ranking');
+}
+
+// ---------- Quem dá as dicas ----------
+let opcoes = '';
+function pintarDicador() {
+  const sou = souDicador(), quem = pessoaDe(e.dicador), minhaVez = e.fase === 'passar' && e.time === eu.time;
+  $('ranking-dica').textContent = !quem || !['passar', 'jogo', 'pausa'].includes(e.fase) ? '' : sou ? 'Você dá as dicas nesta rodada.' : `${quem.nome} dá as dicas.`;
+  $('pronto').hidden = !sou || !['passar', 'pausa'].includes(e.fase);
+  $('pronto').textContent = e.fase === 'pausa' ? 'Continuar' : 'Estou pronto';
+  $('escolha').hidden = !minhaVez;
+  if (!minhaVez) return;
+  const time = e.pessoas.filter((p) => p.time === eu.time), chave = JSON.stringify(time);
+  if (chave !== opcoes) { // não redesenha com a lista aberta
+    opcoes = chave;
+    $('dicador').replaceChildren(...time.map((p) => new Option(p.n === e.eu ? `${p.nome} (você)` : p.nome, p.n)), new Option('Aparelho principal', ''));
+  }
+  $('dicador').value = e.dicador ?? '';
+}
+const pessoaDe = (n) => e.pessoas.find((p) => p.n === n);
+$('dicador').onchange = async (ev) => { if (!await comando('dicador', { para: ev.target.value ? Number(ev.target.value) : null })) pintarDicador(); };
+$('pronto').onclick = () => comando(e.fase === 'pausa' ? 'continuar' : 'comecar');
+for (const b of todos('[data-dica]')) {
+  b.onclick = () => {
+    if (b.getAttribute('aria-disabled') === 'true' || (b.dataset.dica !== 'pausar' && performance.now() - cartaNova < 350)) return;
+    comando(b.dataset.dica);
+  };
 }
 
 // ---------- Cronômetro ----------
@@ -187,8 +237,8 @@ function pintarJuizes() {
 for (const b of todos('[data-alterar]')) b.onclick = () => $('juizes').showModal();
 $('assumir').onclick = async () => { if (!await pedir('juiz')) avisar('Seu time já tem um juiz.', 3000); };
 
-async function comando(tipo) {
-  const ok = await pedir('comando', { tipo, numero: e.numero });
+async function comando(tipo, mais) {
+  const ok = await pedir('comando', { tipo, numero: e.numero, ...mais });
   if (!ok) avisar('Não chegou ao aparelho principal. Tente de novo.', 3000);
   return ok;
 }
