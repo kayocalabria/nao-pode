@@ -21,6 +21,11 @@ export function fechar() {
   ligacoes.mudou();
 }
 
+/** Muda o time de quem já está na sala: [[número, time], ...]. Devolve se chegou ao servidor. */
+export async function mandarTimes(times) {
+  try { return (await fetch(`sala/${sala.codigo}/times`, { method: 'POST', headers: { 'x-chave': sala.chave }, body: JSON.stringify({ times }) })).ok; } catch { return false; }
+}
+
 // Um envio por vez, sempre com o estado mais novo.
 export async function publicar() {
   if (!sala.codigo) return;

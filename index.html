@@ -52,7 +52,10 @@
           <button class="placa clara" data-sala>Abrir sala</button>
           <a class="placa clara" href="entrar.html">Entrar em uma sala</a>
         </div>
-        <button class="placa clara" data-regras>Como jogar</button>
+        <div class="par">
+          <button class="placa clara" data-formacao>Sortear times</button>
+          <button class="placa clara" data-regras>Como jogar</button>
+        </div>
       </div>
     </section>
 
@@ -71,6 +74,7 @@
             <legend>Times</legend>
             <label class="time-campo azul"><span class="so-leitor">Nome do time azul</span><input id="time0" maxlength="18" autocomplete="off" enterkeyhint="done"></label>
             <label class="time-campo amarelo"><span class="so-leitor">Nome do time amarelo</span><input id="time1" maxlength="18" autocomplete="off" enterkeyhint="done"></label>
+            <button type="button" class="placa clara formar" data-formacao>Sortear times</button>
           </fieldset>
           <fieldset>
             <legend>Tempo por rodada</legend>
@@ -175,26 +179,10 @@
       <div class="acoes">
         <button class="placa verde" id="revanche">Revanche</button>
         <button class="placa clara" id="mudar">Mudar temas e regras</button>
+        <button class="placa clara" data-menu>Voltar ao menu inicial</button>
       </div>
     </section>
   </main>
-
-  <dialog id="regras" aria-labelledby="regras-titulo">
-    <h2 id="regras-titulo" tabindex="-1" autofocus>Como jogar</h2>
-    <p>Dividam-se em dois times. Em cada rodada, uma pessoa segura o celular e descreve a palavra do topo da carta para o próprio time.</p>
-    <p>Alguém do time adversário acompanha a carta por cima do ombro para fiscalizar.</p>
-    <dl>
-      <div><dt class="verde">Acertou</dt><dd>Um ponto para quem está jogando.</dd></div>
-      <div><dt class="vermelha">Não pode!</dt><dd>Falou uma palavra proibida: um ponto para o outro time.</dd></div>
-      <div><dt class="clara">Pular</dt><dd>Troca a carta e ninguém pontua. Só aparece se vocês permitirem ao criar a partida.</dd></div>
-    </dl>
-    <p>Também não pode fazer mímica, imitar sons, falar em outro idioma, soletrar ou usar palavras da mesma família, como “cantar” para “cantor”.</p>
-    <p>Para fiscalizar de longe, toque em “Abrir sala”. Todos podem entrar com o próprio celular, escolher o time e acompanhar o placar e o cronômetro. Na vez do adversário, o juiz de cada time vê a mesma carta no próprio celular, com o botão “Não pode!”, e pode passar o posto a alguém do time em “Alterar juiz”. O pedido para pular uma carta também vai para ele.</p>
-    <p>Quem dá as dicas também pode usar o próprio celular: na vez do time, a carta e os botões aparecem nele. Antes de cada rodada, o time escolhe quem vai ser, no aparelho principal ou em qualquer celular do time.</p>
-    <p>Quem abriu a sala também pode jogar: em “Jogar com este aparelho”, escreve o nome e escolhe o time. Entre uma rodada e outra, “Mudar temas” troca as cartas sem mexer no placar nem na sala.</p>
-    <p>No fim da rodada, os times veem as palavras no próprio celular. Se um resultado estiver errado, o juiz de cada time pode pedir a troca, e o aparelho principal aprova ou recusa.</p>
-    <form method="dialog"><button class="placa preta">Entendi</button></form>
-  </dialog>
 
   <dialog id="sala" aria-labelledby="sala-titulo">
     <h2 id="sala-titulo" tabindex="-1" autofocus></h2>
@@ -205,7 +193,10 @@
       <ul id="sala-lideres" class="lideres" aria-live="polite"></ul>
       <p id="sala-vendo"></p>
     </div>
-    <div class="acoes"><button class="placa clara" id="eu-mudar"></button></div>
+    <div class="acoes">
+      <button class="placa clara" data-formacao>Sortear times</button>
+      <button class="placa clara" id="eu-mudar"></button>
+    </div>
     <form method="dialog">
       <button class="placa verde" value="ok">Voltar</button>
       <button class="placa clara" value="fechar">Fechar sala</button>
@@ -216,12 +207,33 @@
     <h2 id="eu-titulo" tabindex="-1" autofocus>Você vai jogar com este aparelho?</h2>
     <p id="eu-dica" role="status"></p>
     <div class="acoes">
+      <div id="eu-nomes" class="nomes"></div>
       <label class="rotulo" for="eu-nome">Seu nome</label>
       <input id="eu-nome" class="campo-nome" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done">
       <button class="papel azul" data-eu="0"></button>
       <button class="papel amarelo" data-eu="1"></button>
+      <button class="placa verde" id="eu-sortear">Sortear meu time</button>
       <button class="placa clara" data-eu="">Só controlar o jogo</button>
     </div>
+  </dialog>
+
+  <dialog id="formacao" aria-labelledby="formacao-titulo">
+    <h2 id="formacao-titulo" tabindex="-1" autofocus>Formar os times</h2>
+    <fieldset class="painel modos">
+      <legend class="so-leitor">Como formar os times</legend>
+      <label class="som"><span>Cada um escolhe<small>A pessoa toca no time ao entrar na sala.</small></span><input type="radio" name="formacao" value="livre"></label>
+      <label class="som"><span>Sortear ao entrar<small>A pessoa escreve o nome, e o time aparece no celular dela.</small></span><input type="radio" name="formacao" value="sorteio"></label>
+      <label class="som"><span>Sortear por nomes<small>Escrevam todo mundo antes. Serve até para um aparelho só.</small></span><input type="radio" name="formacao" value="nomes"></label>
+    </fieldset>
+    <div id="por-nomes">
+      <label class="rotulo" for="nomes">Quem vai jogar</label>
+      <textarea id="nomes" class="campo-nome" rows="4" autocomplete="off" autocapitalize="words" spellcheck="false" aria-describedby="nomes-dica"></textarea>
+      <p id="nomes-dica">Um nome por linha ou separados por vírgula.</p>
+    </div>
+    <div class="acoes"><button class="placa preta" id="sortear"></button></div>
+    <p id="formacao-texto" role="status"></p>
+    <div id="formacao-times"></div>
+    <form method="dialog"><button class="placa verde">Pronto</button></form>
   </dialog>
 
   <dialog id="ajustes" aria-labelledby="ajustes-titulo">

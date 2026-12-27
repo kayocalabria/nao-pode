@@ -7,6 +7,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { networkInterfaces } from 'node:os';
 import { extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { menorTime, NOME_MAX } from './jogo.js';
 
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json',
   '.txt': 'text/plain; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
@@ -17,7 +18,8 @@ const numeroDe = (id) => createHash('sha256').update(id).digest().readUIntBE(0, 
 const MAX_SALAS = 500, MAX_CONVIDADOS = 60, VALIDADE = 60 * 60 * 1000;
 
 export function criarServidor() {
-  // codigo -> { chave, estado, host, visto, convidados: Map(resposta, id), pessoas: Map(id, { n, nome, time }), juizes: [id, id] }
+  // codigo -> { chave, estado, host, visto, convidados: Map(resposta, id), pessoas: Map(id, { n, nome, time }), juizes: [id, id],
+  //   sorteados: Map(id, { nome, time }) } guarda o time de quem apagou a tela, para o sorteio seguinte continuar equilibrado.
   // O id é o segredo de cada celular; para os outros só vai o número n.
   const salas = new Map();
   const enviar = (res, dados) => res.write(`data: ${JSON.stringify(dados)}\n\n`);
@@ -25,6 +27,11 @@ export function criarServidor() {
   const juizes = (s) => s.juizes.map((id) => { const p = s.pessoas.get(id); return p ? { n: p.n, nome: p.nome, presente: naSala(s, id) } : null; });
   const daDicas = (s, p) => p.n === s.estado.dicador && p.time === s.estado.time;
   const presentes = (s) => [...s.pessoas].filter(([id]) => naSala(s, id)).map(([, p]) => p);
+  function sortearTime(s) {
+    const lista = Array.isArray(s.estado.lista) ? s.estado.lista : [], naLista = new Set(lista.map((l) => l?.nome));
+    const todos = [...lista, ...[...s.sorteados.values(), s.estado.principal].filter((p) => p && !naLista.has(p.nome))];
+    return menorTime([0, 1].map((t) => todos.filter((p) => p?.time === t).length));
+  }
   function avisarConvidados(s) {
     const { carta, ...aberto } = s.estado, fiscal = aberto.fase === 'jogo' ? s.juizes[1 - aberto.time] : null;
     const comum = { ...aberto, juizes: juizes(s), pessoas: presentes(s) };
@@ -86,7 +93,7 @@ export function criarServidor() {
       if (s && s.chave !== chave) return fim(409); // código já usado por outra partida
       if (!s) {
         if (salas.size >= MAX_SALAS) return fim(503);
-        salas.set(codigo, s = { chave, host: null, convidados: new Map(), pessoas: new Map(), juizes: [null, null] });
+        salas.set(codigo, s = { chave, host: null, convidados: new Map(), pessoas: new Map(), juizes: [null, null], sorteados: new Map() });
       }
       s.estado = estado; s.visto = Date.now();
       avisarConvidados(s);
@@ -100,14 +107,29 @@ export function criarServidor() {
       return fim(204);
     }
     if (req.method !== 'POST') return fim(405);
+    if (acao === 'times') { // o aparelho principal sorteou de novo quem já está na sala
+      if (s.chave !== chave) return fim(403);
+      const { times } = await corpo(req);
+      if (!Array.isArray(times)) return fim(400);
+      const novo = new Map(times.filter((x) => Array.isArray(x) && [0, 1].includes(x[1])));
+      for (const [id, p] of s.pessoas) if (novo.has(p.n)) { p.time = novo.get(p.n); s.sorteados.set(id, { nome: p.nome, time: p.time }); }
+      s.juizes = s.juizes.map((id, t) => (s.pessoas.get(id)?.time === t ? id : null));
+      avisarTodos(s);
+      return fim(204);
+    }
     const pedido = await corpo(req), { id } = pedido;
     if (typeof id !== 'string' || !naSala(s, id)) return fim(403);
     if (acao === 'entrar') {
-      const { nome, time, juiz } = pedido;
-      if (time === null) { s.pessoas.delete(id); s.juizes = s.juizes.map((j) => (j === id ? null : j)); avisarTodos(s); return fim(204); }
-      if (![0, 1].includes(time) || typeof nome !== 'string' || !nome.trim()) return fim(400);
+      const { nome, juiz } = pedido;
+      let { time } = pedido;
+      if (time === null) { s.pessoas.delete(id); s.sorteados.delete(id); s.juizes = s.juizes.map((j) => (j === id ? null : j)); avisarTodos(s); return fim(204); }
+      if (![0, 1, 'sorteio'].includes(time) || typeof nome !== 'string' || !nome.trim()) return fim(400);
+      if (time === 'sorteio') time = s.sorteados.get(id)?.time ?? sortearTime(s);
       if (s.juizes[1 - time] === id) s.juizes[1 - time] = null;
-      s.pessoas.set(id, { n: numeroDe(id), nome: nome.trim().slice(0, 14), time });
+      const p = { n: numeroDe(id), nome: nome.trim().slice(0, NOME_MAX), time };
+      s.pessoas.set(id, p);
+      s.sorteados.set(id, { nome: p.nome, time });
+      if (s.sorteados.size > 200) s.sorteados.delete(s.sorteados.keys().next().value);
       if (juiz === true && !s.juizes[time]) s.juizes[time] = id; // o servidor reiniciou: o juiz retoma o posto
       avisarTodos(s);
       return fim(204);
@@ -159,7 +181,7 @@ export function criarServidor() {
   const servidor = createServer(async (req, res) => {
     try {
       const url = new URL(req.url, 'http://x');
-      const sala = url.pathname.match(/^\/sala\/([A-Z0-9]{4})(?:\/(eventos|entrar|juiz|comando))?$/);
+      const sala = url.pathname.match(/^\/sala\/([A-Z0-9]{4})(?:\/(eventos|entrar|juiz|times|comando))?$/);
       if (sala) return await rotaSala(req, res, sala[1], sala[2], url.searchParams);
       if (!['GET', 'HEAD'].includes(req.method)) { res.writeHead(405); return res.end(); }
       await arquivo(req, res, url.pathname);

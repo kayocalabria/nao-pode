@@ -36,9 +36,10 @@
     </section>
 
     <section id="papel" class="tela" hidden>
-      <nav class="atalhos"><button class="mini" data-sair><svg><use href="#i-voltar"/></svg>Sair da sala</button></nav>
+      <nav class="atalhos"><button class="mini" data-sair><svg><use href="#i-voltar"/></svg>Sair da sala</button><button class="mini" data-regras>Como jogar</button></nav>
       <div class="centro">
         <h1 tabindex="-1">Quem é você?</h1>
+        <div id="nomes" class="nomes" hidden></div>
         <label class="rotulo" for="nome">Seu nome</label>
         <input id="nome" class="campo-nome" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done">
         <p id="papel-dica">Escreva seu nome e toque no seu time.</p>
@@ -46,12 +47,14 @@
       <div class="acoes">
         <button class="papel azul" data-time="0"><span></span><small></small></button>
         <button class="papel amarelo" data-time="1"><span></span><small></small></button>
+        <button class="placa verde" id="sortear" hidden>Sortear meu time</button>
+        <button class="placa clara" id="fora-lista" hidden>Não estou na lista</button>
         <button class="placa clara" id="so-ver">Só ver o placar</button>
       </div>
     </section>
 
     <section id="ranking" class="tela" hidden>
-      <nav class="atalhos"><button class="mini" data-sair><svg><use href="#i-voltar"/></svg>Sair da sala</button></nav>
+      <nav class="atalhos"><button class="mini" data-sair><svg><use href="#i-voltar"/></svg>Sair da sala</button><button class="mini" data-regras>Como jogar</button></nav>
       <div class="centro">
         <div class="cabeca">
           <h1 tabindex="-1" id="ranking-titulo"></h1>
@@ -62,11 +65,12 @@
         </div>
         <button class="placa verde" id="pronto" hidden></button>
         <ol class="ranking" id="ranking-lista">
-          <li class="azul"><i></i><span></span><b></b></li>
-          <li class="amarelo"><i></i><span></span><b></b></li>
+          <li><button type="button" class="azul"><i></i><span></span><b></b></button></li>
+          <li><button type="button" class="amarelo"><i></i><span></span><b></b></button></li>
         </ol>
         <p id="ranking-texto" data-vez aria-live="polite"></p>
         <p id="ranking-dica"></p>
+        <p id="ranking-time"></p>
         <p id="ranking-juiz"></p>
         <label class="escolha" id="escolha" hidden><span>Quem dá as dicas</span><select id="dicador"></select></label>
       </div>
@@ -138,6 +142,14 @@
     <p id="juizes-texto"></p>
     <div id="juizes-lista" class="acoes"></div>
     <form method="dialog"><button class="placa clara">Voltar</button></form>
+  </dialog>
+  <dialog id="sair" aria-labelledby="sair-titulo">
+    <h2 id="sair-titulo" tabindex="-1" autofocus>Sair da sala?</h2>
+    <p id="sair-texto"></p>
+    <form method="dialog">
+      <button class="placa verde">Ficar na sala</button>
+      <button class="placa clara" value="sim">Sair da sala</button>
+    </form>
   </dialog>
   <p id="aviso" class="aviso" role="status"></p>
 </body>

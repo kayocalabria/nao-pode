@@ -164,6 +164,34 @@ test('histórico chega aos times e só o juiz pede troca de resultado', { timeou
   }
 });
 
+test('sorteio ao entrar equilibra os times, e só o aparelho principal sorteia de novo', { timeout: 5000 }, async () => {
+  await publicar('VW23', { fase: 'espera', formacao: 'sorteio', principal: { nome: 'Edu', time: 0 } });
+  const ids = ['ana', 'bia', 'caio', 'duda', 'eva'], times = (m) => ids.map((id) => m.pessoas.find((p) => p.n === num(id)).time);
+  let ultimo;
+  for (const id of ids) ultimo = await participar('VW23', id, id, 'sorteio');
+  const antes = times(await ultimo.ate((m) => m.pessoas?.length === 5));
+  assert.equal(antes.filter((t) => t === 1).length, 3); // com o Edu, 3 a 3
+  await ultimo.fechar(); // a tela apagou: volta para o mesmo time
+  const eva = await participar('VW23', 'eva', 'eva', 'sorteio');
+  assert.deepEqual(times(await eva.ate((m) => m.pessoas?.length === 5)), antes);
+  assert.equal(await pedir('VW23', 'juiz', { id: 'ana' }), 204);
+  const mudar = (chave, corpo) => fetch(`${base}/sala/VW23/times`, { method: 'POST', headers: { 'x-chave': chave }, body: JSON.stringify(corpo) }).then((r) => r.status);
+  const troca = { times: [[num('ana'), 1 - antes[0]], [num('bia'), 7], 'x'] };
+  assert.equal(await mudar('OUTRACHAVE123456', troca), 403);
+  assert.equal(await mudar(CHAVE, { times: 'x' }), 400);
+  assert.equal(await mudar(CHAVE, troca), 204);
+  const m = await eva.ate((x) => x.pessoas?.find((p) => p.n === num('ana')).time !== antes[0]);
+  assert.deepEqual(m.juizes, [null, null]); // mudou de time: perde o posto
+  assert.deepEqual(times(m).slice(1), antes.slice(1));
+});
+
+test('quem não está na lista de nomes entra no time com menos gente', { timeout: 5000 }, async () => {
+  await publicar('XY23', { fase: 'espera', formacao: 'nomes', lista: [{ nome: 'Ana', time: 0 }, { nome: 'Bia', time: 0 }, { nome: 'Caio', time: 1 }] });
+  await participar('XY23', 'ana', 'Ana', 0); // já conta pela lista
+  const ze = await participar('XY23', 'ze', 'Zé', 'sorteio');
+  assert.equal((await ze.ate((m) => m.eu)).pessoas.find((p) => p.nome === 'Zé').time, 1);
+});
+
 test('depois de o servidor reiniciar, o juiz retoma o posto sem tomar o de outro', { timeout: 5000 }, async () => {
   await publicar('GH89', { fase: 'jogo' });
   const ana = await participar('GH89', 'ana', 'Ana', 0, true);

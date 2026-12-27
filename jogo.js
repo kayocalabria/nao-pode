@@ -58,3 +58,19 @@ export function terminou(rodadas, meta) {
   const [a, b] = placar(rodadas);
   return meta > 0 && rodadas.length > 0 && rodadas.length % 2 === 0 && a !== b && Math.max(a, b) >= meta;
 }
+
+// ---------- Sorteio de times ----------
+export const NOME_MAX = 14;
+/** "Ana, Bia" ou um nome por linha; sem repetidos. */
+export function nomesDe(texto) {
+  const unicos = new Map();
+  for (const n of texto.split(/[\n,;]+/).map((p) => p.trim().slice(0, NOME_MAX).trim())) if (n && !unicos.has(normal(n))) unicos.set(normal(n), n);
+  return [...unicos.values()].slice(0, 60);
+}
+/** Embaralha e divide ao meio: [[item, time], ...]. Com número ímpar, a sobra também é sorteada. */
+export function dividir(lista, sorteio = Math.random) {
+  const primeiro = sorteio() < .5 ? 0 : 1;
+  return embaralhar(lista, sorteio).map((item, i) => [item, (i + primeiro) % 2]);
+}
+/** Time com menos gente; empatados, sorteia. */
+export const menorTime = ([a, b], sorteio = Math.random) => (a === b ? (sorteio() < .5 ? 0 : 1) : a < b ? 0 : 1);

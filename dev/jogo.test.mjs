@@ -38,3 +38,14 @@ for (const { id } of TEMAS) {
     }
   });
 }
+
+test('sorteio divide todo mundo em times iguais, sem repetir nome', async () => {
+  const { nomesDe, dividir, menorTime } = await import('../jogo.js');
+  assert.deepEqual(nomesDe(' Ana, bia\n\nANA; Bartolomeu Fernandes ,'), ['Ana', 'bia', 'Bartolomeu Fer']);
+  for (let n = 2; n < 12; n++) {
+    const s = dividir(Array.from({ length: n }, (_, i) => i)), um = s.filter(([, t]) => t === 1).length;
+    assert.equal(new Set(s.map(([i]) => i)).size, n);
+    assert.ok(Math.abs(n - 2 * um) <= 1);
+  }
+  assert.deepEqual([menorTime([2, 1]), menorTime([0, 3]), menorTime([1, 1], () => .9)], [1, 0, 1]);
+});

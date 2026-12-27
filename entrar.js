@@ -1,6 +1,7 @@
 // Celular do convidado: placar e cronômetro para todos; carta e controles para quem dá as dicas; espelho da carta e botão "Não pode!" para o juiz do time adversário.
 import { reta, FINAL } from './alerta.js';
 import { pintarCarta, ajustar, el, RES, nomeRes, pintarResultado, linhaCarta, titulo } from './carta.js';
+import { abrirJanela, abrirTime } from './janelas.js';
 
 const $ = (id) => document.getElementById(id);
 const todos = (s) => document.querySelectorAll(s);
@@ -11,7 +12,7 @@ const memoria = {
   gravar() { try { localStorage.setItem('np-eu', JSON.stringify({ codigo, ...eu })); } catch { /* aba privada: vale só até fechar */ } },
 };
 const salvo = memoria.ler();
-// time: 0 ou 1, 'ver' (só placar) ou null (ainda não escolheu)
+// time: 0 ou 1, 'ver' (só placar), 'sorteio' (esperando o servidor sortear) ou null (ainda não escolheu)
 const eu = {
   id: salvo.codigo === codigo ? salvo.id : Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join(''),
   nome: salvo.nome ?? '', time: salvo.codigo === codigo ? salvo.time : null, juiz: salvo.codigo === codigo && salvo.juiz === true,
@@ -28,8 +29,8 @@ function conectar() {
     e = novo; chegou = performance.now();
     if (e.fase === 'encerrada') f.close(); // sem isto, a reconexão trocaria o aviso por "não achei a sala"
     if (FORA.includes(e.fase)) return pintar();
-    if (e.eu === null && typeof eu.time === 'number') entrar(); // o servidor reiniciou ou a tela apagou: volta para o time
-    if (e.eu !== null) conferirJuiz();
+    if (e.eu === null && (typeof eu.time === 'number' || eu.time === 'sorteio')) entrar(); // o servidor reiniciou ou a tela apagou: volta para o time
+    if (e.eu !== null) { conferirTime(); conferirJuiz(); }
     if (antes?.fase === 'jogo' && e.fase === 'resumo') vibrar(600);
     // Meu pedido de troca saiu da lista: o aparelho principal respondeu.
     if (eu.juiz && antes?.fase === 'resumo' && e.fase === 'resumo' && antes.numero === e.numero) {
@@ -68,7 +69,21 @@ async function entrar() {
   entrando = true;
   const ok = await pedir('entrar', { nome: eu.nome, time: eu.time === 'ver' ? null : eu.time, juiz: eu.juiz });
   entrando = false;
-  if (!ok) avisar('Não consegui entrar no time. Tentando de novo…', 3000);
+  if (ok) return;
+  if (eu.time !== 'sorteio') return avisar('Não consegui entrar no time. Tentando de novo…', 3000);
+  eu.time = null;
+  avisar('Não consegui sortear. Tente de novo.', 3000);
+  pintar();
+}
+// O time vem do sorteio: do servidor, ao entrar, ou do aparelho principal, que pode sortear todos de novo.
+function conferirTime() {
+  const time = pessoaDe(e.eu)?.time;
+  if (time === undefined || time === eu.time || typeof eu.time === 'string' && eu.time !== 'sorteio' || (entrando && eu.time !== 'sorteio')) return;
+  eu.time = time;
+  eu.juiz = false;
+  memoria.gravar();
+  avisar(`Seu time: ${e.times[time]}`, 4000);
+  vibrar([80, 60, 80]);
 }
 const chefeDe = (time) => (e.principal?.time === time ? e.principal : null); // quem joga com o aparelho principal
 const souDicador = () => typeof eu.time === 'number' && e.eu !== null && e.dicador === e.eu && e.time === eu.time;
@@ -88,6 +103,7 @@ function mostrar(tela, cor = '') {
   if (document.body.dataset.tela === tela && !$(tela).hidden) return;
   for (const s of todos('.tela')) s.hidden = s.id !== tela;
   document.body.dataset.tela = tela;
+  if (tela === 'dica' || tela === 'botao') for (const d of todos('dialog[open]')) d.close(); // a carta não pode ficar atrás de uma janela
   scrollTo(0, 0);
   if (!$('juizes').open) $(tela).querySelector('h1').focus({ preventScroll: true });
 }
@@ -108,15 +124,16 @@ addEventListener('resize', () => { if (cartaNaTela) ajustar($(document.body.data
 function pintar() {
   pintarRelogio();
   if (FORA.includes(e.fase)) {
-    if ($('juizes').open) $('juizes').close();
+    for (const d of todos('dialog[open]')) d.close();
     $('codigo-texto').textContent = {
       inexistente: `Não achei a sala ${codigo}. Confira o código no aparelho principal.`,
       encerrada: 'A sala foi fechada no aparelho principal.', cheia: 'A sala está cheia.' }[e.fase];
     return mostrar('codigo');
   }
   const { times, pontos, fase, time, juizes, pessoas } = e;
-  if (eu.time === null) {
-    for (const b of todos('.papel')) {
+  if (eu.time === null || eu.time === 'sorteio') {
+    pintarPapel();
+    for (const b of todos('[data-time]')) {
       const i = Number(b.dataset.time), n = pessoas.filter((p) => p.time === i).length + !!chefeDe(i), juiz = juizes[i] ?? chefeDe(i);
       b.children[0].textContent = times[i];
       b.children[1].textContent = [n && `${n} na sala`, juiz && `juiz: ${juiz.nome}`].filter(Boolean).join(', ');
@@ -158,23 +175,48 @@ function pintar() {
   titulo($('ranking-titulo'), fase === 'fim' ? (frente === null ? 'Deu empate' : `Vitória: ${times[frente]}`)
     : frente === null ? (a ? 'Tudo empatado' : 'Zero a zero') : `${times[frente]} na frente`);
   for (const li of $('ranking-lista').children) {
-    const i = li.classList.contains('amarelo') ? 1 : 0;
-    li.children[0].textContent = pontos[i] >= pontos[1 - i] ? '1º' : '2º';
-    li.children[1].textContent = times[i];
-    li.children[2].textContent = pontos[i];
+    const b = li.firstElementChild, i = b.classList.contains('amarelo') ? 1 : 0;
+    b.children[0].textContent = pontos[i] >= pontos[1 - i] ? '1º' : '2º';
+    b.children[1].textContent = times[i];
+    b.children[2].textContent = pontos[i];
+    b.setAttribute('aria-label', `${times[i]}: ${pontos[i]}. Ver integrantes`);
   }
-  const primeiro = $('ranking-lista').querySelector(frente === 1 ? '.amarelo' : '.azul');
+  const primeiro = $('ranking-lista').querySelector(frente === 1 ? '.amarelo' : '.azul').parentElement;
   if ($('ranking-lista').firstElementChild !== primeiro) $('ranking-lista').prepend(primeiro);
 
   const juiz = jogador ? juizes[eu.time] : null, vago = jogador && !juiz?.presente, chefe = vago && chefeDe(eu.time);
+  $('ranking-time').textContent = jogador ? `${eu.nome}, seu time: ${times[eu.time]}` : '';
   $('ranking-juiz').textContent = !jogador ? '' : eu.juiz ? `Você é o juiz: ${times[eu.time]}`
     : chefe ? `Juiz do seu time: ${chefe.nome}` : !juiz ? `Falta um juiz: ${times[eu.time]}` : vago ? `${juiz.nome} (juiz) saiu da sala` : `Juiz do seu time: ${juiz.nome}`;
   $('assumir').hidden = !vago || eu.juiz;
   pintarDicador();
   pintarHistorico(jogador);
   document.querySelector('#ranking [data-alterar]').hidden = !eu.juiz;
-  $('trocar').textContent = jogador ? 'Trocar de time' : 'Entrar em um time';
+  $('trocar').hidden = jogador && e.formacao === 'sorteio';
+  $('trocar').textContent = !jogador ? 'Entrar em um time' : e.formacao === 'nomes' ? 'Trocar de nome' : 'Trocar de time';
   mostrar('ranking');
+}
+
+// ---------- Entrada conforme a formação dos times ----------
+let papelNaTela = '', foraDaLista = false;
+function pintarPapel() {
+  const forma = e.formacao ?? 'livre', porNome = forma === 'nomes' && !foraDaLista, lista = e.lista ?? [];
+  const chave = JSON.stringify([forma, porNome, lista, e.pessoas, e.principal, eu.time]);
+  if (chave === papelNaTela) return; // não redesenha embaixo do dedo
+  papelNaTela = chave;
+  $('nome').hidden = document.querySelector('[for=nome]').hidden = porNome;
+  $('nomes').hidden = $('fora-lista').hidden = !porNome;
+  for (const b of todos('[data-time]')) b.hidden = forma !== 'livre';
+  $('sortear').hidden = forma === 'livre' || porNome;
+  $('sortear').disabled = eu.time === 'sorteio';
+  $('sortear').textContent = eu.time === 'sorteio' ? 'Sorteando…' : 'Sortear meu time';
+  $('papel-dica').textContent = porNome ? 'Toque no seu nome. O time já foi sorteado.' : forma === 'livre' ? 'Escreva seu nome e toque no seu time.' : 'Escreva seu nome para sortear o time.';
+  const dentro = new Set([...e.pessoas, e.principal].map((p) => p?.nome));
+  $('nomes').replaceChildren(...(porNome ? lista : []).map(({ nome, time }) => {
+    const b = el('button', { type: 'button', className: `papel ${time ? 'amarelo' : 'azul'}`, disabled: dentro.has(nome), onclick: () => { eu.nome = $('nome').value = nome; escolher(time); } }, nome);
+    if (dentro.has(nome)) b.append(el('small', { textContent: 'já entrou' }));
+    return b;
+  }));
 }
 
 // ---------- Palavras da rodada ----------
@@ -264,7 +306,7 @@ function pintarJuizes() {
     return b;
   }));
 }
-for (const b of todos('[data-alterar]')) b.onclick = () => $('juizes').showModal();
+for (const b of todos('[data-alterar]')) b.onclick = () => abrirJanela($('juizes'));
 $('assumir').onclick = async () => { if (!await pedir('juiz')) avisar('Seu time já tem um juiz.', 3000); };
 
 async function comando(tipo, mais) {
@@ -294,22 +336,44 @@ function escolher(time) {
   entrar(); pintar(); manterAcesa();
 }
 for (const b of todos('[data-time]')) {
-  b.onclick = () => {
-    eu.nome = $('nome').value.trim();
-    if (!eu.nome) { $('papel-dica').textContent = 'Falta o seu nome.'; return $('nome').focus(); }
-    escolher(Number(b.dataset.time));
-  };
+  b.onclick = () => { if (lerNome()) escolher(Number(b.dataset.time)); };
 }
+function lerNome() {
+  eu.nome = $('nome').value.trim();
+  if (!eu.nome) { $('papel-dica').textContent = 'Falta o seu nome.'; $('nome').focus(); }
+  return eu.nome;
+}
+$('sortear').onclick = () => { if (lerNome()) escolher('sorteio'); };
+$('fora-lista').onclick = () => { foraDaLista = true; pintar(); $('nome').focus(); };
+[...$('ranking-lista').children].forEach((li) => {
+  const b = li.firstElementChild;
+  b.onclick = () => abrirTime(e, b.classList.contains('amarelo') ? 1 : 0);
+});
 $('so-ver').onclick = () => escolher('ver');
-$('trocar').onclick = () => { eu.time = null; eu.juiz = false; memoria.gravar(); pedir('entrar', { time: null }); pintar(); };
+$('trocar').onclick = () => { foraDaLista = false; eu.time = null; eu.juiz = false; memoria.gravar(); pedir('entrar', { time: null }); pintar(); };
 // Sair libera o time e o posto de juiz; sem internet, sai do mesmo jeito.
-for (const b of todos('[data-sair]')) b.onclick = async () => {
+async function sair() {
   const estava = typeof eu.time === 'number';
   eu.time = null; eu.juiz = false; memoria.gravar();
   if (estava) await Promise.race([pedir('entrar', { time: null }), new Promise((r) => setTimeout(r, 1500))]);
   fonte?.close();
-  location.href = './';
-};
+  location.replace('./');
+}
+for (const b of todos('[data-sair]')) b.onclick = sair;
+$('sair').onclose = () => { if ($('sair').returnValue === 'sim') sair(); $('sair').returnValue = ''; };
+// Botão voltar do celular: fecha a janela aberta ou pergunta, em vez de sair da sala sem querer.
+const naSala = () => e && !FORA.includes(e.fase);
+const guardarVolta = () => { if (naSala() && !history.state?.np) history.pushState({ np: true }, ''); };
+addEventListener('click', guardarVolta, { capture: true }); // o navegador ignora o que for guardado sem um toque
+addEventListener('popstate', () => {
+  if (history.state?.np || !naSala()) return;
+  guardarVolta();
+  const janela = [...todos('dialog[open]')].at(-1);
+  if (janela) return janela.close();
+  $('sair-texto').textContent = `Para voltar depois, entre de novo com o código ${codigo}.`;
+  abrirJanela($('sair'));
+});
+addEventListener('pageshow', (ev) => { if (ev.persisted) location.reload(); }); // voltou depois de sair: conecta de novo
 $('nome').onkeydown = (ev) => { if (ev.key === 'Enter') ev.target.blur(); }; // fecha o teclado e mostra os times
 
 async function manterAcesa() {

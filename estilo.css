@@ -107,13 +107,17 @@ dialog .rotulo { margin-bottom: -.4rem; }
 
 /* Placar */
 .placar { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
-.placar > div { border-radius: .8rem; padding: .7rem .9rem .5rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .1rem .5rem; min-width: 0; } /* nome longo: o número desce para a linha de baixo */
+.placar > button { border-radius: .8rem; padding: .7rem .9rem .5rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .1rem .5rem; min-width: 0; } /* nome longo: o número desce para a linha de baixo */
 .placar span { font-weight: 700; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+/* Sublinhado: tocar no nome mostra os integrantes */
+.placar span, .ranking span, .lideres span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .16em; padding-bottom: .12em; }
+:is(.placar, .ranking, .lideres) button { text-align: left; transition: transform .16s var(--saida); }
+:is(.placar, .ranking, .lideres) button:active { transform: scale(.97); }
 .placar b { margin-left: auto; font-weight: 900; font-size: 2rem; line-height: 1; font-variant-numeric: tabular-nums; }
 .placar.grande b { font-size: clamp(4rem, 24vw, 7rem); letter-spacing: -.04em; }
 .placar.grande b { margin-inline: auto; }
 .placar.grande span { -webkit-line-clamp: 3; }
-.placar.grande > div { flex-direction: column; padding: 1.5rem 1rem 1rem; text-align: center; font-size: 1.2rem; }
+.placar.grande > button { flex-direction: column; padding: 1.5rem 1rem 1rem; text-align: center; font-size: 1.2rem; }
 body[data-cor="0"] .azul, body[data-cor="1"] .amarelo { box-shadow: inset 0 0 0 3px currentColor; }
 
 /* Passar o celular */
@@ -131,7 +135,7 @@ body[data-cor="1"] .do-time { color: var(--preto); }
 #jogo, #dica { height: 100dvh; min-height: 0; gap: .75rem; user-select: none; -webkit-user-select: none; }
 .topo { display: grid; grid-template-columns: 1fr auto; gap: .75rem; align-items: center; }
 .topo .placar { grid-template-columns: 1fr; gap: .4rem; }
-.topo .placar > div { padding: .45rem .8rem .3rem; flex-wrap: nowrap; }
+.topo .placar > button { padding: .45rem .8rem .3rem; flex-wrap: nowrap; min-height: 3.1rem; }
 .topo .placar span { display: block; white-space: nowrap; }
 .topo .placar b { font-size: 1.6rem; }
 .relogio { position: relative; width: 6.6rem; height: 6.6rem; display: grid; place-items: center; }
@@ -147,20 +151,21 @@ body[data-cor="1"] .do-time { color: var(--preto); }
   border: 5px solid var(--branco); border-radius: 1.4rem;
   background: radial-gradient(circle, #ffdc6b 28%, transparent 31%) 0 0 / 14px 14px, radial-gradient(circle, #ffdc6b 28%, transparent 31%) 7px 7px / 14px 14px, #f5b800;
 }
-.alvo, .vetadas { position: absolute; left: 6cqi; right: 5cqi; }
+.alvo, .vetadas { position: absolute; left: 5.5cqi; right: 5.5cqi; }
 .alvo { top: 6cqh; height: 21cqh; }
 .vetadas { top: 31cqh; bottom: 4cqh; }
 .carta h2, .carta li { border: 3px solid var(--preto); border-radius: .8rem; box-shadow: 0 4px 0 var(--preto); text-align: center; text-transform: uppercase; }
 .carta h2 {
-  height: 100%; display: grid; place-items: center; padding: .15em 3cqi 0 min(19cqi, 17cqh); background: var(--azul-carta); color: var(--branco);
-  font-size: calc(min(4.5rem, 12cqh, 68cqi / (var(--letras, 8) * .72)) * var(--ajuste, 1)); letter-spacing: -.01em;
+  height: 100%; display: grid; place-items: center; padding: .15em min(12.5cqi, 15cqh) 0; background: var(--azul-carta); color: var(--branco);
+  font-size: calc(min(4.5rem, 12cqh, 62cqi / (var(--letras, 8) * .72)) * var(--ajuste, 1)); letter-spacing: -.01em;
 }
 .carta ul { height: 100%; list-style: none; padding: 0; display: grid; grid-template-rows: repeat(5, minmax(0, 1fr)); gap: max(7px, 1.8cqh); }
 .carta li { display: grid; place-items: center; padding: .15em .5rem 0; background: var(--branco); font-weight: 800; line-height: 1; font-size: min(2.1rem, 6.4cqh, 82cqi / (var(--letras, 8) * .72)); }
-.carta li:first-child { padding-inline: min(17cqi, 15cqh) .5rem; font-size: min(2.1rem, 6.4cqh, 66cqi / (var(--letras, 8) * .72)); }
-.mao { position: absolute; z-index: 1; left: -3.5cqi; width: min(21cqi, 19cqh); height: min(21cqi, 19cqh); fill: var(--branco); stroke: var(--preto); stroke-width: 3; stroke-linejoin: round; }
+/* A mão ocupa a esquerda: o mesmo espaço à direita mantém a palavra no centro da carta */
+.carta li:first-child { padding-inline: min(11cqi, 12cqh); font-size: min(2.1rem, 6.4cqh, 65cqi / (var(--letras, 8) * .72)); }
+.mao { position: absolute; z-index: 1; left: -4cqi; width: min(16cqi, 19cqh); height: min(16cqi, 19cqh); fill: var(--branco); stroke: var(--preto); stroke-width: 3; stroke-linejoin: round; }
 .alvo .mao { bottom: 12%; transform: rotate(-6deg); }
-.vetadas .mao { width: min(18cqi, 16cqh); height: min(18cqi, 16cqh); top: -1cqh; transform: scaleY(-1) rotate(-6deg); }
+.vetadas .mao { width: min(14.5cqi, 15cqh); height: min(14.5cqi, 15cqh); top: -1cqh; transform: scaleY(-1) rotate(-6deg); }
 .carta.saindo { pointer-events: none; z-index: 2; }
 .carimbo { position: absolute; inset: 0; margin: auto; width: min(78%, 60cqh); aspect-ratio: 1; }
 .comandos, .comandos > div { display: grid; gap: .6rem; }
@@ -206,6 +211,21 @@ dialog::backdrop { background: rgb(23 25 28 / .72); }
 dialog h2 { font-size: 1.8rem; margin-bottom: .9rem; }
 dialog p { margin-bottom: .9rem; }
 dialog form { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; margin-top: 1.25rem; }
+dialog h3 { font-size: 1.2rem; font-weight: 800; line-height: 1.2; margin: 1.25rem 0 .5rem; }
+#regras ul { padding-left: 1.2rem; display: grid; gap: .5rem; margin-bottom: .9rem; }
+.gente { list-style: none; border-radius: .8rem; padding: .9rem 1.1rem .7rem; display: grid; gap: .5rem; font-weight: 700; font-size: 1.15rem; line-height: 1.2; overflow-wrap: anywhere; }
+.gente small { display: block; font-size: .95rem; font-weight: 600; }
+.nomes { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: .6rem; }
+.nomes .papel { min-height: 3.5rem; padding: .7rem 1rem .5rem; font-size: 1.15rem; }
+.papel:disabled { opacity: .55; cursor: default; }
+.modos .som { gap: 1rem; padding: .3rem .4rem; }
+.modos input { appearance: none; width: 1.75rem; height: 1.75rem; flex: none; border: 3px solid var(--branco); border-radius: 50%; cursor: pointer; }
+.modos input:checked { background: radial-gradient(circle, var(--branco) 45%, transparent 50%); }
+#por-nomes { display: grid; gap: .6rem; margin-top: 1.25rem; }
+#por-nomes p { margin: 0; }
+textarea.campo-nome { font: inherit; font-weight: 700; font-size: 1.15rem; resize: vertical; }
+#formacao .acoes { margin-top: 1rem; } #formacao-texto { margin: .75rem 0 0; font-weight: 700; } #formacao-texto:empty { display: none; }
+.formar { width: 100%; margin-top: .75rem; }
 dl { display: grid; gap: .6rem; margin-bottom: 1rem; }
 dl div { display: grid; grid-template-columns: 7rem 1fr; gap: .8rem; align-items: center; }
 dt { --cor: var(--verde); --tinta: var(--branco); background: var(--cor); color: var(--tinta); font-weight: 800; border-radius: .5rem; padding: .5rem .3rem .35rem; text-align: center; }
@@ -219,7 +239,7 @@ dt.clara { --cor: var(--branco); --tinta: var(--preto); box-shadow: inset 0 0 0 
 .lideres { list-style: none; padding: 0; display: grid; gap: .5rem; margin-bottom: .5rem; }
 #sala form { position: sticky; bottom: -1.5rem; grid-template-columns: 1fr 1fr; margin: 1rem 0 -1.5rem; padding: .75rem 0 1.5rem; background: var(--branco); } /* sempre à vista, sem rolar */
 #sala form .placa { font-size: 1.05rem; padding-inline: .6rem; }
-.lideres li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; border-radius: .7rem; padding: .7rem .9rem .5rem; line-height: 1.1; font-weight: 700; }
+.lideres button { width: 100%; min-height: 2.75rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; border-radius: .7rem; padding: .7rem .9rem .5rem; line-height: 1.1; font-weight: 700; }
 .lideres span { overflow-wrap: anywhere; }
 .lideres b { flex: none; font-weight: 800; }
 .aviso { position: absolute; z-index: 3; inset: .5rem .5rem auto; margin: auto; width: fit-content; max-width: calc(100% - 1rem); padding: .7rem 1rem .5rem; border-radius: .7rem; background: var(--preto); color: var(--branco); font-weight: 800; text-align: center; line-height: 1.15; pointer-events: none; }
@@ -235,7 +255,7 @@ dt.clara { --cor: var(--branco); --tinta: var(--preto); box-shadow: inset 0 0 0 
 .convidado { color: var(--branco); }
 .convidado .aviso { position: fixed; top: max(1rem, env(safe-area-inset-top)); }
 .convidado:is([data-tela=botao], [data-tela=dica]) .aviso { inset-inline: 1rem 7rem; max-width: none; } /* sem cobrir o cronômetro nem a carta */
-.par > [hidden] + * { grid-column: 1 / -1; }
+.par:has(> [hidden]) { grid-template-columns: 1fr; }
 .convidado .cabeca { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 #botao h1, #dica h1 { font-size: 1.7rem; overflow-wrap: anywhere; }
 #botao .relogio { width: 5.2rem; height: 5.2rem; } #botao .relogio span { font-size: 2rem; }
@@ -251,7 +271,7 @@ dt.clara { --cor: var(--branco); --tinta: var(--preto); box-shadow: inset 0 0 0 
 .papel:active { transform: scale(.97); }
 .papel small { display: block; font-size: .95rem; font-weight: 600; }
 .ranking { list-style: none; padding: 0; display: grid; gap: .75rem; }
-.ranking li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .9rem; border-radius: 1rem; padding: 1.2rem 1.2rem .9rem; }
+.ranking button { width: 100%; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .9rem; border-radius: 1rem; padding: 1.2rem 1.2rem .9rem; }
 .ranking i { font-style: normal; font-weight: 900; font-size: 1.3rem; }
 .ranking span { font-weight: 800; font-size: clamp(1rem, 5.4vw, 1.35rem); line-height: 1.1; overflow-wrap: anywhere; }
 .ranking b { font-weight: 900; font-size: clamp(3.5rem, 18vw, 5rem); line-height: .9; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
@@ -273,7 +293,7 @@ dt.clara { --cor: var(--branco); --tinta: var(--preto); box-shadow: inset 0 0 0 
   #jogo, #dica { max-width: 60rem; }
   .topo { grid-template-columns: 1fr auto; }
   .topo .placar { grid-template-columns: 1fr 1fr; }
-  .topo .placar > div { padding: 1.1rem 1.2rem .9rem; font-size: 1.25rem; }
+  .topo .placar > button { padding: 1.1rem 1.2rem .9rem; font-size: 1.25rem; }
   .topo .placar b { font-size: 2.6rem; }
   .comandos { display: flex; }
   .comandos > div { flex: 1; }
