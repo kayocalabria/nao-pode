@@ -15,6 +15,7 @@ const guardado = {
 };
 const config = { times: ['Time Azul', 'Time Amarelo'], tempo: 60, meta: 20, temas: ['geral'], pular: false, permissao: true, som: true, ...guardado.ler('np-config', {}) };
 const vistas = new Set(guardado.ler('np-vistas', []));
+let eu = null; // { nome, time } de quem joga com este aparelho; null = só controla o jogo
 let partida = guardado.ler('np-partida', null); // { times, tempo, meta, temas, pular, permissao, dicas, rodadas }
 
 // ---------- Cartas ----------
@@ -117,35 +118,37 @@ function abrirConfig() {
   $('time0').value = config.times[0];
   $('time1').value = config.times[1];
   for (const c of ['pular-sim', 'permissao', 'som']) $(c).checked = config[c === 'pular-sim' ? 'pular' : c];
-  for (const { id } of TEMAS) $(`tema-${id}`).checked = config.temas.includes(id);
+  temasConfig.marcar(config.temas);
   document.querySelector(`[name=meta][value="${config.meta}"]`).checked = true;
   pintarConfig();
   mostrar('config');
 }
-$('lista-temas').append(...TEMAS.map(({ id, nome, adulto }) => {
-  const caixa = el('input', { type: 'checkbox', id: `tema-${id}` });
-  const marcar = () => {
-    config.temas = TEMAS.map((t) => t.id).filter((t) => $(`tema-${t}`).checked);
-    pintarConfig();
-  };
-  caixa.addEventListener('change', () => {
-    if (!adulto || !caixa.checked) return marcar();
-    caixa.checked = false;
-    $('maiores').returnValue = '';
-    $('maiores').onclose = () => { caixa.checked = $('maiores').returnValue === 'sim'; marcar(); };
-    $('maiores').showModal();
-  });
-  return el('label', {}, adulto ? el('span', { className: 'selo', textContent: '18', ariaHidden: 'true' }) : icone(`t-${id}`),
-    el('span', { className: 'nome', textContent: nome }), el('span', { className: 'qtd', id: `qtd-${id}` }), caixa);
-}));
+// A mesma lista serve à partida nova e aos ajustes durante a partida.
+function listaTemas(alvo, mudou) {
+  const caixas = TEMAS.map(({ id }) => el('input', { type: 'checkbox', value: id }));
+  const ids = () => caixas.filter((c) => c.checked).map((c) => c.value);
+  alvo.append(...TEMAS.map(({ id, nome, adulto }, i) => {
+    const caixa = caixas[i], qtd = el('span', { className: 'qtd' });
+    carregando.then(() => { qtd.textContent = cartas[id].length; }, () => {});
+    caixa.addEventListener('change', () => {
+      if (!adulto || !caixa.checked) return mudou(ids());
+      caixa.checked = false;
+      $('maiores').returnValue = '';
+      $('maiores').onclose = () => { caixa.checked = $('maiores').returnValue === 'sim'; mudou(ids()); };
+      $('maiores').showModal();
+    });
+    return el('label', {}, adulto ? el('span', { className: 'selo', textContent: '18', ariaHidden: 'true' }) : icone(`t-${id}`),
+      el('span', { className: 'nome', textContent: nome }), qtd, caixa);
+  }));
+  return { ids, marcar(lista) { for (const c of caixas) c.checked = lista.includes(c.value); } };
+}
+const temasConfig = listaTemas($('lista-temas'), (ids) => { config.temas = ids; pintarConfig(); });
 $('metas').append(...METAS.map((m) => {
   const r = el('input', { type: 'radio', name: 'meta', value: m });
   r.addEventListener('change', () => { config.meta = m; pintarConfig(); });
   return el('label', {}, r, m ? String(m) : 'Sem limite');
 }));
-carregando.then(() => {
-  for (const { id } of TEMAS) $(`qtd-${id}`).textContent = cartas[id].length;
-}, () => {
+carregando.catch(() => {
   $('lista-temas').prepend(el('p', { textContent: 'As cartas não carregaram. Confira a internet e recarregue a página.' }));
 });
 const mudarTempo = (d) => { config.tempo = Math.min(TEMPO.max, Math.max(TEMPO.min, config.tempo + d)); pintarConfig(); };
@@ -158,6 +161,36 @@ $('som').onchange = (e) => { config.som = e.target.checked; pintarConfig(); };
   $(`time${i}`).oninput = (e) => { config.times[i] = e.target.value.trim() || ['Time Azul', 'Time Amarelo'][i]; pintarConfig(); };
 });
 $('form').onsubmit = (e) => { e.preventDefault(); if (config.temas.length) novaPartida(); };
+
+// ---------- Ajustes durante a partida ----------
+const temasPartida = listaTemas($('ajustes-temas'), pintarAjustes);
+function pintarAjustes() {
+  const falta = !temasPartida.ids().length;
+  $('ajustes-salvar').disabled = falta;
+  $('ajustes-salvar').textContent = falta ? 'Escolha pelo menos um tema' : 'Salvar';
+  $('ajustes-permissao').parentElement.hidden = !$('ajustes-pular').checked;
+}
+function abrirAjustes() {
+  temasPartida.marcar(partida.temas);
+  $('ajustes-pular').checked = partida.pular;
+  $('ajustes-permissao').checked = partida.permissao;
+  pintarAjustes();
+  $('ajustes').returnValue = '';
+  $('ajustes').showModal();
+}
+function salvarAjustes() {
+  const temas = temasPartida.ids();
+  if (!temas.length) return;
+  if (temas.join() !== partida.temas.join()) baralho = []; // a próxima carta já sai dos temas novos
+  const novo = { temas, pular: $('ajustes-pular').checked, permissao: $('ajustes-permissao').checked };
+  Object.assign(partida, novo);
+  Object.assign(config, novo); // a revanche continua com o que vale agora
+  guardado.gravar('np-config', config);
+  salvar(); publicar();
+}
+$('ajustes-pular').onchange = pintarAjustes;
+$('ajustes').onclose = () => { if ($('ajustes').returnValue === 'sim') salvarAjustes(); };
+for (const b of document.querySelectorAll('[data-ajustes]')) b.onclick = abrirAjustes;
 
 // ---------- Partida ----------
 let rodada = null; // { time, cartas: [{ resposta, proibidas, res, juiz }] }
@@ -180,11 +213,11 @@ const salvar = () => { guardado.gravar('np-partida', partida); guardado.gravar('
 
 const daVez = () => partida.rodadas.length % 2;
 const doTime = (time) => (sala.situacao === 'aberta' ? sala.pessoas.filter((p) => p.time === time) : []);
-// Sem escolha do time, a carta vai para o juiz dele ou para o primeiro que entrou; sem ninguém na sala, fica aqui.
+// Sem escolha do time, a carta vai para o juiz dele, para quem joga com este aparelho ou para o primeiro que entrou; sem ninguém na sala, fica aqui.
 function dicadorDe(time) {
   const todos = doTime(time), n = partida.dicas?.[time];
   if (n === null) return null;
-  return todos.find((p) => p.n === n) ?? todos.find((p) => p.n === sala.juizes[time]?.n) ?? todos[0] ?? null;
+  return todos.find((p) => p.n === n) ?? todos.find((p) => p.n === sala.juizes[time]?.n) ?? (eu?.time === time ? null : todos[0] ?? null);
 }
 function escolherDicador(time, n) {
   (partida.dicas ??= {})[time] = n;
@@ -192,15 +225,17 @@ function escolherDicador(time, n) {
 }
 let opcoes = '';
 function pintarPassar() {
-  const time = daVez(), d = dicadorDe(time), todos = doTime(time), chave = JSON.stringify(todos);
+  const time = daVez(), d = dicadorDe(time), todos = doTime(time), chave = JSON.stringify([todos, eu, time]);
   $('passar-titulo').textContent = `${partida.times[time]}, é a sua vez`;
-  $('passar-texto').textContent = !d ? `Entregue o aparelho para quem vai dar as dicas. São ${partida.tempo} segundos.`
-    : `A carta vai para o celular de ${d.nome}, que começa a rodada por lá.${juizAdversario(time) ? '' : ` Este aparelho fiscaliza: deixe com alguém do ${partida.times[1 - time]}.`}`;
+  const fiscal = juizAdversario(time) ? '' : !eu ? ` Este aparelho fiscaliza: deixe com alguém do ${partida.times[1 - time]}.`
+    : eu.time === time ? ` Falta um juiz na sala: ${partida.times[1 - time]}.` : ` ${eu.nome}, você fiscaliza por aqui.`;
+  $('passar-texto').textContent = d ? `A carta vai para o celular de ${d.nome}, que começa a rodada por lá.${fiscal}`
+    : `${eu?.time === time ? `${eu.nome}, você dá as dicas.` : 'Entregue o aparelho para quem vai dar as dicas.'} São ${partida.tempo} segundos.`;
   $('pronto').hidden = !!d;
   $('escolha').hidden = !todos.length;
   if (chave !== opcoes) { // não redesenha com a lista aberta
     opcoes = chave;
-    $('dicador').replaceChildren(...todos.map((p) => new Option(p.nome, p.n)), new Option('Este aparelho', ''));
+    $('dicador').replaceChildren(...todos.map((p) => new Option(p.nome, p.n)), new Option(eu?.time === time ? `${eu.nome} (este aparelho)` : 'Este aparelho', ''));
   }
   $('dicador').value = d?.n ?? '';
 }
@@ -219,7 +254,8 @@ async function comecarRodada() {
   rodada = { time: daVez(), cartas: [] };
   dicador = dicadorDe(rodada.time);
   // Decidido uma vez por rodada: se o juiz cair no meio, a carta não pode surgir aqui na frente de quem adivinha.
-  fiscalAqui = !!dicador && !juizAdversario();
+  // Quem joga com este aparelho no time da vez também está adivinhando: a carta não aparece para ele.
+  fiscalAqui = !!dicador && !juizAdversario() && eu?.time !== rodada.time;
   restante = partida.tempo * 1000;
   mostrar('jogo', String(rodada.time));
   pintarPlacar();
@@ -416,7 +452,7 @@ function estado() {
   const parada = fase !== 'espera' ? naTela
     : partida && tela !== 'config' ? { times: partida.times, pontos: placar(partida.rodadas) } : { times: config.times, pontos: [0, 0] };
   const quem = fase === 'passar' ? dicadorDe(daVez()) : dicador;
-  return { fase, ...parada, dicador: quem?.n, podePular: !!partida?.pular, volta: !!rodada?.cartas.length, carta: fase === 'jogo' ? { resposta: atual.resposta, proibidas: atual.proibidas } : undefined, time: r ? r.time : (partida?.rodadas.length ?? 0) % 2, numero, pedido: fase === 'jogo' && pedido, duracao: (partida?.tempo ?? 0) * 1000, desfazer: !!r && marcadaPeloJuiz(r) >= 0,
+  return { fase, ...parada, dicador: quem?.n, podePular: !!partida?.pular, volta: !!rodada?.cartas.length, carta: fase === 'jogo' ? { resposta: atual.resposta, proibidas: atual.proibidas } : undefined, time: r ? r.time : (partida?.rodadas.length ?? 0) % 2, principal: eu ?? undefined, numero, pedido: fase === 'jogo' && pedido, duracao: (partida?.tempo ?? 0) * 1000, desfazer: !!r && marcadaPeloJuiz(r) >= 0,
     restante: Math.round(fase === 'jogo' ? restante - (performance.now() - marca) : restante ?? 0) };
 }
 let apagarAviso;
@@ -441,7 +477,11 @@ function negarPulo() {
 function comando({ tipo, time, numero: carta, n, para }) {
   if (document.body.dataset.tela === 'passar' && time === daVez()) {
     if (tipo === 'dicador' && (para === null || doTime(time).some((p) => p.n === para))) escolherDicador(time, para);
-    if (tipo === 'comecar' && dicadorDe(time)?.n === n) { if ($('sala').open) $('sala').close(); comecarRodada(); }
+    if (tipo === 'comecar' && dicadorDe(time)?.n === n) {
+      if ($('ajustes').open) salvarAjustes();
+      for (const d of document.querySelectorAll('dialog[open]')) d.close();
+      comecarRodada();
+    }
     return;
   }
   const r = ultimaRodada();
@@ -463,12 +503,19 @@ function comando({ tipo, time, numero: carta, n, para }) {
 }
 function pintarSala() {
   const { codigo, link, situacao, juizes, total } = sala;
+  // O juiz adversário passou o posto para cá ou caiu: quem joga com este aparelho no time dele assume na hora.
+  if (rodada && dicador && !fiscalAqui && eu?.time === 1 - rodada.time && !juizAdversario()) {
+    fiscalAqui = true;
+    pintarControles();
+    pintarCarta($('carta'), atual);
+  }
   if (rodada && pedido && !fiscalAqui && !juizAdversario()) { pedir(false); avisar('O juiz saiu da sala. Toque em Pular de novo.'); publicar(); }
   if (rodada) pintarControles();
   if (document.body.dataset.tela === 'passar') { pintarPassar(); publicar(); }
   for (const b of document.querySelectorAll('[data-sala]')) b.textContent = codigo ? `Sala ${codigo}` : 'Abrir sala';
-  if (codigo) guardado.gravar('np-sala', { codigo, chave: sala.chave }); else guardado.gravar('np-sala', null);
-  const aberta = situacao === 'aberta';
+  if (codigo) guardado.gravar('np-sala', { codigo, chave: sala.chave, eu }); else guardado.gravar('np-sala', null);
+  const aberta = situacao === 'aberta', { times } = estado();
+  $('eu-mudar').textContent = eu ? `Você: ${eu.nome}, ${times[eu.time]}. Trocar` : 'Jogar com este aparelho';
   $('sala-titulo').textContent = aberta ? 'Entre com o outro celular' : situacao === 'abrindo' ? 'Abrindo a sala…' : 'Sala sem conexão';
   $('sala-texto').textContent = aberta ? 'Aponte a câmera para o QR Code ou toque em “Entrar em uma sala” e digite o código.'
     : situacao === 'abrindo' ? 'Pode levar até um minuto se o servidor estiver dormindo.'
@@ -482,14 +529,33 @@ function pintarSala() {
     $('sala-qr').setAttribute('viewBox', `-4 -4 ${m.length + 8} ${m.length + 8}`);
     $('sala-qr').firstElementChild.setAttribute('d', m.flatMap((l, y) => l.map((preto, x) => (preto ? `M${x} ${y}h1v1h-1z` : ''))).join(''));
   }
-  const { times } = estado();
   $('sala-lideres').replaceChildren(...times.map((nome, i) => el('li', { className: i ? 'amarelo' : 'azul' },
-    el('span', { textContent: nome }), el('b', { textContent: !juizes[i] ? 'Falta o juiz' : juizes[i].presente ? `Juiz: ${juizes[i].nome}` : `${juizes[i].nome} saiu` }))));
+    el('span', { textContent: nome }), el('b', { textContent: !juizes[i]?.presente && eu?.time === i ? `Juiz: ${eu.nome}` : !juizes[i] ? 'Falta o juiz' : juizes[i].presente ? `Juiz: ${juizes[i].nome}` : `${juizes[i].nome} saiu` }))));
   $('sala-vendo').textContent = total ? `${total} ${total === 1 ? 'celular' : 'celulares'} na sala` : 'Ninguém entrou ainda.';
 }
 configurar({ estado, comando, mudou: pintarSala });
-for (const b of document.querySelectorAll('[data-sala]')) b.onclick = () => { if (!sala.codigo) abrir(); pintarSala(); $('sala').showModal(); };
-$('sala').onclose = () => { if ($('sala').returnValue === 'fechar') fechar(); $('sala').returnValue = ''; };
+for (const b of document.querySelectorAll('[data-sala]')) b.onclick = () => {
+  if (!sala.codigo) { abrir(); return perguntarEu(); }
+  pintarSala(); $('sala').showModal();
+};
+function perguntarEu() {
+  const { times } = estado();
+  $('eu-nome').value = eu?.nome ?? config.nome ?? '';
+  $('eu-dica').textContent = 'Escreva seu nome e toque no seu time.';
+  for (const b of document.querySelectorAll('[data-eu]')) if (b.dataset.eu) b.textContent = times[b.dataset.eu];
+  $('eu').showModal();
+}
+for (const b of document.querySelectorAll('[data-eu]')) b.onclick = () => {
+  const nome = $('eu-nome').value.trim();
+  if (b.dataset.eu && !nome) { $('eu-dica').textContent = 'Falta o seu nome.'; return $('eu-nome').focus(); }
+  eu = b.dataset.eu ? { nome, time: Number(b.dataset.eu) } : null;
+  if (eu) { config.nome = nome; guardado.gravar('np-config', config); }
+  $('eu').close();
+  publicar();
+};
+$('eu-mudar').onclick = perguntarEu;
+$('eu').onclose = () => { pintarSala(); if (sala.codigo && !rodada && !$('sala').open) $('sala').showModal(); };
+$('sala').onclose = () => { if ($('sala').returnValue === 'fechar') { eu = null; fechar(); } $('sala').returnValue = ''; };
 
 // ---------- Botões e teclado ----------
 $('nova').onclick = abrirConfig;
@@ -526,5 +592,5 @@ addEventListener('keydown', (e) => {
 addEventListener('click', ligarAudio, { capture: true, once: true }); // a rodada pode começar por outro celular, sem toque aqui
 inicio();
 const salaSalva = guardado.ler('np-sala', null);
-if (salaSalva) abrir(salaSalva);
+if (salaSalva) { eu = salaSalva.eu ?? null; abrir(salaSalva); }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');

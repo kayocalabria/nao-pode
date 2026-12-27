@@ -115,6 +115,13 @@ export function criarServidor() {
     const pessoa = s.pessoas.get(id);
     if (!pessoa) return fim(403);
     const { time } = pessoa, atual = s.juizes[time];
+    if (acao === 'juiz' && pedido.para === null) { // devolve o posto a quem joga no aparelho principal: vago, é dele
+      if (atual !== id) return fim(403);
+      if (s.estado.principal?.time !== time) return fim(404);
+      s.juizes[time] = null;
+      avisarTodos(s);
+      return fim(204);
+    }
     if (acao === 'juiz') {
       const [novo] = pedido.para === undefined ? [id] : [...s.pessoas].find(([, p]) => p.n === pedido.para && p.time === time) ?? [];
       if (!novo || !naSala(s, novo)) return fim(404);

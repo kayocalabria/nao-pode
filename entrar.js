@@ -64,6 +64,7 @@ async function entrar() {
   entrando = false;
   if (!ok) avisar('Não consegui entrar no time. Tentando de novo…', 3000);
 }
+const chefeDe = (time) => (e.principal?.time === time ? e.principal : null); // quem joga com o aparelho principal
 const souDicador = () => typeof eu.time === 'number' && e.eu !== null && e.dicador === e.eu && e.time === eu.time;
 let cartaNova = 0; // um toque logo após a troca de carta era para a anterior
 function conferirJuiz() {
@@ -72,7 +73,7 @@ function conferirJuiz() {
   eu.juiz = sou;
   memoria.gravar();
   if (sou) { avisar(`Você é o juiz: ${e.times[eu.time]}`, 3000); vibrar([80, 60, 80]); }
-  else avisar(`${e.juizes[eu.time]?.nome ?? 'Outra pessoa'} agora é o juiz`, 3000);
+  else avisar(`${(e.juizes[eu.time] ?? chefeDe(eu.time))?.nome ?? 'Outra pessoa'} agora é o juiz`, 3000);
 }
 
 function mostrar(tela, cor = '') {
@@ -110,9 +111,9 @@ function pintar() {
   const { times, pontos, fase, time, juizes, pessoas } = e;
   if (eu.time === null) {
     for (const b of todos('.papel')) {
-      const i = Number(b.dataset.time), n = pessoas.filter((p) => p.time === i).length;
+      const i = Number(b.dataset.time), n = pessoas.filter((p) => p.time === i).length + !!chefeDe(i), juiz = juizes[i] ?? chefeDe(i);
       b.children[0].textContent = times[i];
-      b.children[1].textContent = [n && `${n} na sala`, juizes[i] && `juiz: ${juizes[i].nome}`].filter(Boolean).join(', ');
+      b.children[1].textContent = [n && `${n} na sala`, juiz && `juiz: ${juiz.nome}`].filter(Boolean).join(', ');
     }
     return mostrar('papel');
   }
@@ -162,9 +163,9 @@ function pintar() {
   const primeiro = $('ranking-lista').querySelector(frente === 1 ? '.amarelo' : '.azul');
   if ($('ranking-lista').firstElementChild !== primeiro) $('ranking-lista').prepend(primeiro);
 
-  const juiz = jogador ? juizes[eu.time] : null, vago = jogador && !juiz?.presente;
+  const juiz = jogador ? juizes[eu.time] : null, vago = jogador && !juiz?.presente, chefe = vago && chefeDe(eu.time);
   $('ranking-juiz').textContent = !jogador ? '' : eu.juiz ? `Você é o juiz: ${times[eu.time]}`
-    : !juiz ? `Falta um juiz: ${times[eu.time]}` : vago ? `${juiz.nome} (juiz) saiu da sala` : `Juiz do seu time: ${juiz.nome}`;
+    : chefe ? `Juiz do seu time: ${chefe.nome}` : !juiz ? `Falta um juiz: ${times[eu.time]}` : vago ? `${juiz.nome} (juiz) saiu da sala` : `Juiz do seu time: ${juiz.nome}`;
   $('assumir').hidden = !vago || eu.juiz;
   pintarDicador();
   document.querySelector('#ranking [data-alterar]').hidden = !eu.juiz;
@@ -175,16 +176,16 @@ function pintar() {
 // ---------- Quem dá as dicas ----------
 let opcoes = '';
 function pintarDicador() {
-  const sou = souDicador(), quem = pessoaDe(e.dicador), minhaVez = e.fase === 'passar' && e.time === eu.time;
+  const sou = souDicador(), quem = e.dicador === undefined ? chefeDe(e.time) : pessoaDe(e.dicador), minhaVez = e.fase === 'passar' && e.time === eu.time;
   $('ranking-dica').textContent = !quem || !['passar', 'jogo', 'pausa'].includes(e.fase) ? '' : sou ? 'Você dá as dicas nesta rodada.' : `${quem.nome} dá as dicas.`;
   $('pronto').hidden = !sou || !['passar', 'pausa'].includes(e.fase);
   $('pronto').textContent = e.fase === 'pausa' ? 'Continuar' : 'Estou pronto';
   $('escolha').hidden = !minhaVez;
   if (!minhaVez) return;
-  const time = e.pessoas.filter((p) => p.time === eu.time), chave = JSON.stringify(time);
+  const time = e.pessoas.filter((p) => p.time === eu.time), chefe = chefeDe(eu.time), chave = JSON.stringify([time, chefe]);
   if (chave !== opcoes) { // não redesenha com a lista aberta
     opcoes = chave;
-    $('dicador').replaceChildren(...time.map((p) => new Option(p.n === e.eu ? `${p.nome} (você)` : p.nome, p.n)), new Option('Aparelho principal', ''));
+    $('dicador').replaceChildren(...time.map((p) => new Option(p.n === e.eu ? `${p.nome} (você)` : p.nome, p.n)), new Option(chefe ? `${chefe.nome} (aparelho principal)` : 'Aparelho principal', ''));
   }
   $('dicador').value = e.dicador ?? '';
 }
@@ -221,7 +222,9 @@ setInterval(() => { if (e?.fase === 'jogo') pintarRelogio(); }, 100);
 let desenhada = '';
 function pintarJuizes() {
   if (!eu.juiz) { if ($('juizes').open) $('juizes').close(); return; }
-  const colegas = e.pessoas.filter((p) => p.time === eu.time && p.n !== e.eu), chave = JSON.stringify(colegas);
+  const colegas = e.pessoas.filter((p) => p.time === eu.time && p.n !== e.eu), chefe = chefeDe(eu.time);
+  if (chefe) colegas.push({ n: null, nome: `${chefe.nome} (aparelho principal)` });
+  const chave = JSON.stringify(colegas);
   if (chave === desenhada) return; // não redesenha embaixo do dedo
   desenhada = chave;
   $('juizes-texto').textContent = colegas.length ? 'Quem do seu time vai vigiar no seu lugar?' : 'Ninguém mais do seu time está na sala. Peça para entrarem com o código.';

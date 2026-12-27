@@ -134,6 +134,18 @@ test('a carta e os botões vão para o dicador da vez, e só ele comanda a rodad
   await conferir(3, null);
 });
 
+test('juiz devolve o posto a quem joga no aparelho principal do mesmo time', { timeout: 5000 }, async () => {
+  const principal = { nome: 'Edu', time: 1 };
+  await publicar('QR23', { fase: 'espera', principal });
+  const ana = await participar('QR23', 'ana', 'Ana', 1, true), bia = await participar('QR23', 'bia', 'Bia', 1);
+  await participar('QR23', 'caio', 'Caio', 0, true);
+  assert.deepEqual((await bia.ate((m) => m.juizes[1])).principal, principal);
+  assert.equal(await pedir('QR23', 'juiz', { id: 'bia', para: null }), 403); // só quem tem o posto devolve
+  assert.equal(await pedir('QR23', 'juiz', { id: 'caio', para: null }), 404); // Edu é do outro time
+  assert.equal(await pedir('QR23', 'juiz', { id: 'ana', para: null }), 204);
+  assert.equal((await ana.ate((m) => m.juizes[1] === null)).juizes[0].nome, 'Caio');
+});
+
 test('depois de o servidor reiniciar, o juiz retoma o posto sem tomar o de outro', { timeout: 5000 }, async () => {
   await publicar('GH89', { fase: 'jogo' });
   const ana = await participar('GH89', 'ana', 'Ana', 0, true);

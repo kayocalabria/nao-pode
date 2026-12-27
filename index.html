@@ -64,7 +64,7 @@
       <form id="form">
         <fieldset class="temas">
           <legend>Temas</legend>
-          <div id="lista-temas" class="painel"></div>
+          <div id="lista-temas" class="painel lista-temas"></div>
         </fieldset>
         <div class="ajustes">
           <fieldset>
@@ -104,7 +104,10 @@
       </div>
       <div class="acoes">
         <button class="placa preta" id="pronto">Estou pronto</button>
-        <button class="placa clara" data-sala>Abrir sala</button>
+        <div class="par">
+          <button class="placa clara" data-sala>Abrir sala</button>
+          <button class="placa clara" data-ajustes>Mudar temas</button>
+        </div>
       </div>
     </section>
 
@@ -139,7 +142,8 @@
     </section>
 
     <section id="resumo" class="tela" hidden>
-      <header class="barra"><h1 tabindex="-1" id="resumo-titulo"></h1><button class="mini" data-sala>Abrir sala</button></header>
+      <header class="barra"><h1 tabindex="-1" id="resumo-titulo"></h1></header>
+      <div class="par"><button class="mini" data-sala>Abrir sala</button><button class="mini" data-ajustes>Mudar temas</button></div>
       <div class="placar" data-placar></div>
       <p class="dica" id="resumo-dica"></p>
       <ul id="resumo-cartas" class="painel"></ul>
@@ -174,6 +178,7 @@
     <p>Também não pode fazer mímica, imitar sons, falar em outro idioma, soletrar ou usar palavras da mesma família, como “cantar” para “cantor”.</p>
     <p>Para fiscalizar de longe, toque em “Abrir sala”. Todos podem entrar com o próprio celular, escolher o time e acompanhar o placar e o cronômetro. Na vez do adversário, o juiz de cada time vê a mesma carta no próprio celular, com o botão “Não pode!”, e pode passar o posto a alguém do time em “Alterar juiz”. O pedido para pular uma carta também vai para ele.</p>
     <p>Quem dá as dicas também pode usar o próprio celular: na vez do time, a carta e os botões aparecem nele. Antes de cada rodada, o time escolhe quem vai ser, no aparelho principal ou em qualquer celular do time.</p>
+    <p>Quem abriu a sala também pode jogar: em “Jogar com este aparelho”, escreve o nome e escolhe o time. Entre uma rodada e outra, “Mudar temas” troca as cartas sem mexer no placar nem na sala.</p>
     <form method="dialog"><button class="placa preta">Entendi</button></form>
   </dialog>
 
@@ -186,9 +191,36 @@
       <ul id="sala-lideres" class="lideres" aria-live="polite"></ul>
       <p id="sala-vendo"></p>
     </div>
+    <div class="acoes"><button class="placa clara" id="eu-mudar"></button></div>
     <form method="dialog">
       <button class="placa verde" value="ok">Voltar ao jogo</button>
       <button class="placa clara" value="fechar">Fechar sala</button>
+    </form>
+  </dialog>
+
+  <dialog id="eu" aria-labelledby="eu-titulo">
+    <h2 id="eu-titulo" tabindex="-1" autofocus>Você vai jogar com este aparelho?</h2>
+    <p id="eu-dica" role="status"></p>
+    <div class="acoes">
+      <label class="rotulo" for="eu-nome">Seu nome</label>
+      <input id="eu-nome" class="campo-nome" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done">
+      <button class="papel azul" data-eu="0"></button>
+      <button class="papel amarelo" data-eu="1"></button>
+      <button class="placa clara" data-eu="">Só controlar o jogo</button>
+    </div>
+  </dialog>
+
+  <dialog id="ajustes" aria-labelledby="ajustes-titulo">
+    <h2 id="ajustes-titulo" tabindex="-1" autofocus>Temas e pulo</h2>
+    <p>Vale a partir da próxima rodada. O placar e a sala continuam.</p>
+    <div id="ajustes-temas" class="painel lista-temas"></div>
+    <div class="painel ajustes-pulo">
+      <label class="som"><span>Permitir pular</span><input type="checkbox" id="ajustes-pular"></label>
+      <label class="som"><span>Pedir permissão ao juiz adversário</span><input type="checkbox" id="ajustes-permissao"></label>
+    </div>
+    <form method="dialog">
+      <button class="placa verde" id="ajustes-salvar" value="sim">Salvar</button>
+      <button class="placa clara" value="nao">Cancelar</button>
     </form>
   </dialog>
 
