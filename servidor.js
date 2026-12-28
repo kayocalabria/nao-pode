@@ -17,7 +17,13 @@ const COMANDOS = { juiz: ['naopode', 'desfazer', 'pular', 'negar', 'trocar'], di
 const numeroDe = (id) => createHash('sha256').update(id).digest().readUIntBE(0, 6);
 const MAX_SALAS = 500, MAX_CONVIDADOS = 60, VALIDADE = 60 * 60 * 1000;
 
-export function criarServidor() {
+// Com SITE, este servidor cuida só da sala: o jogo está em outro endereço e quem abrir o antigo é levado para lá.
+// Quem já tinha o jogo salvo no aparelho abriria a cópia antiga para sempre; este sw.js apaga a cópia e recarrega.
+const DESPEDIDA = `self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((n) => Promise.all(n.map((x) => caches.delete(x))))
+  .then(() => self.registration.unregister()).then(() => self.clients.matchAll({ type: 'window' })).then((c) => c.forEach((x) => x.navigate(x.url)))));`;
+
+export function criarServidor(SITE = process.env.SITE) {
   // codigo -> { chave, estado, host, visto, convidados: Map(resposta, id), pessoas: Map(id, { n, nome, time }), juizes: [id, id],
   //   sorteados: Map(id, { nome, time }) } guarda o time de quem apagou a tela, para o sorteio seguinte continuar equilibrado.
   // O id é o segredo de cada celular; para os outros só vai o número n.
@@ -181,9 +187,19 @@ export function criarServidor() {
   const servidor = createServer(async (req, res) => {
     try {
       const url = new URL(req.url, 'http://x');
+      if (SITE) {
+        res.setHeader('Access-Control-Allow-Origin', SITE);
+        if (req.method === 'OPTIONS') {
+          res.writeHead(204, { 'Access-Control-Allow-Methods': 'GET, PUT, POST, DELETE', 'Access-Control-Allow-Headers': 'x-chave', 'Access-Control-Max-Age': '7200' });
+          return res.end();
+        }
+      }
       const sala = url.pathname.match(/^\/sala\/([A-Z0-9]{4})(?:\/(eventos|entrar|juiz|times|comando))?$/);
       if (sala) return await rotaSala(req, res, sala[1], sala[2], url.searchParams);
       if (!['GET', 'HEAD'].includes(req.method)) { res.writeHead(405); return res.end(); }
+      if (url.pathname === '/acordar') { res.writeHead(204, { 'Cache-Control': 'no-store' }); return res.end(); }
+      if (SITE && url.pathname === '/sw.js') { res.writeHead(200, { 'Content-Type': TIPOS['.js'], 'Cache-Control': 'no-cache' }); return res.end(DESPEDIDA); }
+      if (SITE) { res.writeHead(301, { Location: `${SITE}${url.pathname}${url.search}`, 'Cache-Control': 'no-cache' }); return res.end(); }
       await arquivo(req, res, url.pathname);
     } catch {
       if (!res.headersSent) res.writeHead(400);

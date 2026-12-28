@@ -1,5 +1,6 @@
 import { TEMAS, TEMPO, METAS, normal, lerCartas, montarBaralho, placar, terminou, nomesDe, dividir, menorTime } from './jogo.js';
 import { sala, configurar, abrir, fechar, publicar, mandarTimes } from './sala.js';
+import { SERVIDOR } from './endereco.js';
 import { qr } from './qr.js';
 import { pintarCarta, ajustar, icone, el, RES, nomeRes, pintarResultado, linhaCarta, titulo } from './carta.js';
 import { reta, FINAL } from './alerta.js';
@@ -760,6 +761,7 @@ addEventListener('click', ligarAudio, { capture: true, once: true }); // a rodad
 inicio();
 const salaSalva = guardado.ler('np-sala', null);
 if (salaSalva) { eu = salaSalva.eu ?? null; abrir(salaSalva); }
+if (SERVIDOR) fetch(`${SERVIDOR}acordar`, { mode: 'no-cors' }).catch(() => {}); // já vai acordando a sala enquanto a pessoa escolhe os temas
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   // Versão nova instalada: no menu, recarrega na hora em vez de só na próxima visita.
   if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => {

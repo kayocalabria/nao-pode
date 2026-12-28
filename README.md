@@ -2,9 +2,9 @@
 
 Divida a turma em dois times e faça o seu adivinhar a palavra em azul antes que o tempo acabe, sem dizer nenhuma das cinco palavras proibidas em branco. Cada dica é uma palavra só. Acertou, ponto do seu time. Escapou uma proibida? O adversário aperta **“Não pode!”** e o ponto é dele. Vence quem fizer mais pontos.
 
-### ▶️ Jogue grátis, sem instalar nada: **https://nao-pode.onrender.com**
+### ▶️ Jogue grátis, sem instalar nada: **https://jogo-nao-pode.onrender.com**
 
-> ⏳ **A primeira abertura pode levar cerca de 1 minuto.** O site está no plano gratuito do Render, que desliga o servidor depois de 15 minutos sem visitas e o liga de novo quando alguém entra. Espere a página carregar: depois da primeira visita, o jogo fica salvo no aparelho e abre na hora.
+> ⚡ **O jogo abre na hora.** Só a sala para vários celulares pode levar cerca de 1 minuto na primeira vez: ela usa um servidor no plano gratuito do Render, que desliga depois de 15 minutos sem uso. Ele começa a acordar assim que você abre o jogo.
 
 ## 🎲 O que tem no jogo
 
@@ -54,9 +54,17 @@ HTML, CSS e JavaScript puros, sem etapa de build.
 | `carta.js`, `janelas.js`, `alerta.js`, `qr.js` | Desenho da carta, janelas de regras e integrantes, aviso dos 10 segundos e QR Code |
 | `entrar.html`, `entrar.js` | Tela de quem entra na sala |
 | `sala.js`, `servidor.js` | Comunicação da sala entre os celulares |
+| `endereco.js` | Endereço do servidor da sala no site publicado |
 | `sw.js` | Funcionamento sem internet |
 
-As salas ficam só na memória do servidor, que precisa rodar em uma única instância. Numa hospedagem só de arquivos o jogo funciona, mas sem a sala.
+### Como está publicado
+
+São dois serviços gratuitos no Render, a partir deste mesmo repositório:
+
+- **Site estático** ([jogo-nao-pode.onrender.com](https://jogo-nao-pode.onrender.com)): entrega as telas e as cartas, e nunca dorme.
+- **Servidor da sala** (`servidor.js`, Node): repassa as mensagens entre os celulares. A variável `SITE` diz a ele onde está o jogo. As salas ficam só na memória, então ele precisa rodar em uma única instância.
+
+No seu computador, `npm start` faz os dois papéis.
 
 ## 💡 Inspiração
 

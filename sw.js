@@ -1,6 +1,6 @@
 // Funciona sem internet: responde do cache e atualiza por trás para a próxima abertura.
-const CACHE = 'nao-pode-12';
-const ARQUIVOS = ['./', 'estilo.css', 'app.js', 'jogo.js', 'sala.js', 'qr.js', 'alerta.js', 'carta.js', 'janelas.js', 'manifest.json', 'icone.svg', 'icone-192.png', 'icone-512.png',
+const CACHE = 'nao-pode-13';
+const ARQUIVOS = ['./', 'estilo.css', 'app.js', 'jogo.js', 'sala.js', 'qr.js', 'alerta.js', 'carta.js', 'janelas.js', 'endereco.js', 'manifest.json', 'icone.svg', 'icone-192.png', 'icone-512.png',
   'fontes/overpass-latin.woff2', ...['geral', 'nostalgia', 'futebol', 'geek', 'biblia', 'extremo', 'maiores'].map((t) => `cartas/${t}.txt`)];
 
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARQUIVOS)).then(() => self.skipWaiting())));

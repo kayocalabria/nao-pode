@@ -223,6 +223,24 @@ test('servidor entrega o jogo e esconde o resto', async () => {
   assert.equal((await fetch(base, { headers: { 'if-none-match': headers.get('etag') } })).status, 304);
 });
 
+test('com SITE, o servidor cuida só da sala e leva quem abrir o jogo para o endereço novo', async () => {
+  const so = criarServidor('https://jogo.exemplo');
+  await new Promise((ok) => so.listen(0, '127.0.0.1', ok));
+  const b = `http://127.0.0.1:${so.address().port}`, ir = (c, o) => fetch(b + c, { redirect: 'manual', ...o });
+  try {
+    const r = await ir('/entrar.html?sala=AB23');
+    assert.deepEqual([r.status, r.headers.get('location')], [301, 'https://jogo.exemplo/entrar.html?sala=AB23']);
+    assert.match(await (await ir('/sw.js')).text(), /unregister/);
+    assert.equal((await ir('/acordar')).status, 204);
+    const previa = await ir('/sala/AB23', { method: 'OPTIONS' });
+    assert.deepEqual([previa.status, previa.headers.get('access-control-allow-headers')], [204, 'x-chave']);
+    for (const [chave, status] of [[CHAVE, 200], ['curta', 400]]) {
+      const p = await ir('/sala/AB23', { method: 'PUT', headers: { 'x-chave': chave }, body: '{}' });
+      assert.deepEqual([p.status, p.headers.get('access-control-allow-origin')], [status, 'https://jogo.exemplo']);
+    }
+  } finally { so.close(); so.closeAllConnections(); }
+});
+
 // Matriz conferida com o leitor de QR Code do macOS; se o resumo mudar, o código pode ter ficado ilegível.
 test('QR Code não mudou', () => {
   const m = qr('https://nao-pode.onrender.com/entrar.html?sala=B2CD');

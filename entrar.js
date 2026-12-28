@@ -2,6 +2,7 @@
 import { reta, FINAL } from './alerta.js';
 import { pintarCarta, ajustar, el, RES, nomeRes, pintarResultado, linhaCarta, titulo } from './carta.js';
 import { abrirJanela, abrirTime } from './janelas.js';
+import { SERVIDOR } from './endereco.js';
 
 const $ = (id) => document.getElementById(id);
 const todos = (s) => document.querySelectorAll(s);
@@ -22,7 +23,7 @@ const vibrar = (p) => navigator.vibrate?.(p);
 
 function conectar() {
   fonte?.close();
-  const f = fonte = new EventSource(`sala/${codigo}/eventos?id=${eu.id}`);
+  const f = fonte = new EventSource(`${SERVIDOR}sala/${codigo}/eventos?id=${eu.id}`);
   f.onopen = () => { conectado = true; avisar(''); };
   f.onmessage = (ev) => {
     const novo = JSON.parse(ev.data), antes = e;
@@ -62,7 +63,7 @@ function conectar() {
   };
 }
 async function pedir(acao, dados) {
-  try { return (await fetch(`sala/${codigo}/${acao}`, { method: 'POST', body: JSON.stringify({ id: eu.id, ...dados }) })).ok; } catch { return false; }
+  try { return (await fetch(`${SERVIDOR}sala/${codigo}/${acao}`, { method: 'POST', body: JSON.stringify({ id: eu.id, ...dados }) })).ok; } catch { return false; }
 }
 async function entrar() {
   if (entrando) return;
