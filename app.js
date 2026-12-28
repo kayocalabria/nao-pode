@@ -1,4 +1,4 @@
-import { TEMAS, TEMPO, METAS, normal, lerCartas, montarBaralho, placar, terminou, pontosDaRodada, oQueFalta, nomesDe, dividir, menorTime, proximo } from './jogo.js';
+import { TEMAS, TEMPO, METAS, lerMeta, emPontos, normal, lerCartas, montarBaralho, placar, terminou, pontosDaRodada, oQueFalta, nomesDe, dividir, menorTime, proximo } from './jogo.js';
 import { sala, configurar, abrir, fechar, publicar, mandarTimes, mandarFiscal } from './sala.js';
 import { qr } from './qr.js';
 import { pintarCarta, despedir, ajustar, icone, el, RES, nomeRes, pintarResultado, linhaCarta, titulo } from './carta.js';
@@ -127,7 +127,7 @@ function pintarConfig() {
   $('tempo-menos').disabled = config.tempo <= TEMPO.min;
   $('tempo-mais').disabled = config.tempo >= TEMPO.max;
   $('permissao').parentElement.hidden = !config.pular || !sala.codigo;
-  $('mais-resumo').textContent = [`${config.tempo} segundos`, config.meta ? `${config.meta} pontos` : 'sem limite de pontos', config.pular ? 'pode pular' : 'sem pular'].join(' · ');
+  $('mais-resumo').textContent = [`${config.tempo} segundos`, config.meta ? emPontos(config.meta) : 'sem limite de pontos', config.pular ? 'pode pular' : 'sem pular'].join(' · ');
   pintarBotaoFormacao();
   $('comecar').setAttribute('aria-disabled', !config.temas.length);
   $('comecar').textContent = config.temas.length ? (sala.codigo ? 'Continuar' : 'Começar partida') : 'Escolha pelo menos um tema';
@@ -138,7 +138,9 @@ function abrirConfig() {
   $('time1').value = config.times[1];
   for (const c of ['pular-sim', 'permissao', 'rodizio', 'som']) $(c).checked = config[c === 'pular-sim' ? 'pular' : c];
   temasConfig.marcar(config.temas);
-  document.querySelector(`[name=meta][value="${config.meta}"]`).checked = true;
+  document.querySelector(`[name=meta][value="${METAS.includes(config.meta) ? config.meta : 'outra'}"]`).checked = true;
+  $('meta-campo').hidden = METAS.includes(config.meta);
+  $('meta-outra').value = config.meta || '';
   pintarConfig();
   mostrar('config');
 }
@@ -162,11 +164,24 @@ function listaTemas(alvo, mudou) {
   return { ids, marcar(lista) { for (const c of caixas) c.checked = lista.includes(c.value); } };
 }
 const temasConfig = listaTemas($('lista-temas'), (ids) => { config.temas = ids; pintarConfig(); });
-$('metas').append(...METAS.map((m) => {
-  const r = el('input', { type: 'radio', name: 'meta', value: m });
-  r.addEventListener('change', () => { config.meta = m; pintarConfig(); });
-  return el('label', {}, r, m ? String(m) : 'Sem limite');
+$('metas').append(...[...METAS, 'outra'].map((m) => {
+  const r = el('input', { type: 'radio', name: 'meta', value: m }), outra = m === 'outra';
+  r.addEventListener('change', () => {
+    config.meta = outra ? config.meta || 20 : m;
+    $('meta-campo').hidden = !outra;
+    if (outra) $('meta-outra').value = config.meta;
+    pintarConfig();
+  });
+  return el('label', {}, r, outra ? 'Outro valor' : m ? String(m) : 'Sem limite');
 }));
+$('meta-outra').onfocus = (e) => e.target.select();
+$('meta-outra').oninput = (e) => {
+  const m = lerMeta(e.target.value);
+  e.target.setAttribute('aria-invalid', !m);
+  if (m) { config.meta = m; pintarConfig(); }
+};
+$('meta-outra').onblur = (e) => { e.target.value = config.meta || ''; e.target.removeAttribute('aria-invalid'); }; // vazio ou inválido: volta ao último que valia
+$('meta-outra').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } }; // fecha o teclado, sem começar a partida
 carregando.catch(() => {
   $('lista-temas').prepend(el('p', { textContent: 'As cartas não carregaram. Confira a internet e recarregue a página.' }));
 });

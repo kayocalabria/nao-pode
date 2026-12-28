@@ -29,13 +29,25 @@ regras.innerHTML = `
     <div><dt class="vermelha">Não pode!</dt><dd>Falou uma palavra proibida: um ponto para o outro time.</dd></div>
     <div><dt class="clara">Pular</dt><dd>Troca a carta e ninguém pontua. Só aparece se for permitido ao criar a partida.</dd></div>
   </dl>
-  <h3>Cada um no seu aparelho</h3>
-  <p>Em “Jogar”, escolha “Cada um no seu aparelho”. A turma entra pelo QR Code ou pelo código, e todos acompanham o placar e o cronômetro.</p>
-  <p><b>Quem dá as dicas</b> vê a carta e os botões na própria tela. A cada rodada vai a próxima pessoa do time, e o time pode trocar antes de começar.</p>
-  <p><b>Quem fiscaliza</b> é do time adversário: vê a mesma carta, tem o botão “Não pode!” e responde aos pedidos para pular. É a primeira pessoa do time a entrar, até alguém trocar.</p>
-  <p>Na criação da partida, dá para cada um escolher o time ou deixar o jogo sortear. Toque no nome de um time para ver quem está nele.</p>
-  <p>Entre as rodadas, “Mudar temas” troca as cartas sem mexer no placar nem na sala. “Usar mais aparelhos” abre uma sala no meio da partida.</p>
-  <p>No fim da rodada, os times veem as palavras. Se um resultado estiver errado, quem fiscaliza pede a troca, e o aparelho que abriu a sala aprova ou recusa.</p>
+  <h3>Formas de jogar</h3>
+  <details class="mais">
+    <summary>No mesmo aparelho</summary>
+    <p>Em “Jogar”, escolha “Só neste aparelho”. Não precisa de internet depois que o jogo carregou.</p>
+    <p><b>Quem dá as dicas</b> fica com o aparelho e vê a carta. O resto do time não pode olhar a tela.</p>
+    <p><b>Quem fiscaliza</b> é do time adversário: fica ao lado, acompanha a carta e aperta “Não pode!” se ouvir uma das proibidas.</p>
+    <p>Quando o tempo acabar, confiram as palavras da rodada. Marcou errado? Toque no resultado para trocar. Depois, passem o aparelho para o outro time.</p>
+    <p>Para o jogo dizer de quem é a vez, coloque os nomes da turma ao criar a partida.</p>
+    <p>Mais gente quer acompanhar? Entre as rodadas, “Usar mais aparelhos” abre uma sala sem perder o placar.</p>
+  </details>
+  <details class="mais">
+    <summary>Em vários aparelhos</summary>
+    <p>Em “Jogar”, escolha “Cada um no seu aparelho”. A turma entra pelo QR Code ou pelo código, e todos acompanham o placar e o cronômetro. Precisa de internet.</p>
+    <p><b>Quem dá as dicas</b> vê a carta e os botões na própria tela. A cada rodada vai a próxima pessoa do time, e o time pode trocar antes de começar.</p>
+    <p><b>Quem fiscaliza</b> é do time adversário: vê a mesma carta, tem o botão “Não pode!” e responde aos pedidos para pular. É a primeira pessoa do time a entrar, até alguém trocar.</p>
+    <p>Na criação da partida, dá para cada um escolher o time ou deixar o jogo sortear. Toque no nome de um time para ver quem está nele.</p>
+    <p>No fim da rodada, os times veem as palavras. Se um resultado estiver errado, quem fiscaliza pede a troca, e o aparelho que abriu a sala aprova ou recusa.</p>
+  </details>
+  <p>Nas duas formas, “Mudar temas” troca as cartas entre as rodadas, sem mexer no placar.</p>
   <form method="dialog"><button class="placa preta">Entendi</button></form>`;
 
 const janelaTime = el('dialog', { id: 'integrantes' });

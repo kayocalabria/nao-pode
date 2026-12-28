@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { TEMAS, lerCartas, montarBaralho, normal, oQueFalta, placar, pontosDaRodada, terminou } from '../jogo.js';
+import { TEMAS, lerCartas, lerMeta, montarBaralho, normal, oQueFalta, placar, pontosDaRodada, terminou } from '../jogo.js';
 
 const r = (time, ...res) => ({ time, cartas: res.map((x) => ({ res: x })) });
 
@@ -15,6 +15,12 @@ test('partida só termina com rodadas iguais, meta batida e sem empate', () => {
   assert.equal(terminou([r(0, 'acertou'), r(1, 'acertou')], 1), false);
   assert.equal(terminou([r(0, 'acertou'), r(1)], 0), false);
   assert.equal(terminou([], 10), false);
+});
+
+test('pontuação digitada aceita só inteiros de 1 a 999', () => {
+  assert.deepEqual(['1', '15', ' 999 ', '007'].map(lerMeta), [1, 15, 999, 7]);
+  assert.deepEqual(['', '0', '000', '-5', '1000', '1,5', '1e2', 'dez'].map(lerMeta), Array(8).fill(null));
+  assert.match(oQueFalta([r(0)], 1, ['Azul', 'Amarelo']), /até 1 ponto\./);
 });
 
 test('fim da rodada mostra os pontos e explica por que a partida continua', () => {

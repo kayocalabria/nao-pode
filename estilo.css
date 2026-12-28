@@ -59,7 +59,7 @@ summary { cursor: pointer; }
 .redondo:active { transform: scale(.92); }
 .redondo:disabled { opacity: .35; }
 @media (hover: hover) { .placa:hover, .redondo:hover { filter: brightness(1.1); } .clara:hover, .redondo:hover { filter: brightness(.93); } }
-.acoes { display: grid; gap: .75rem; }
+.acoes { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; }
 .centro { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 1rem; }
 
 /* Início */
@@ -90,7 +90,7 @@ summary { cursor: pointer; }
 fieldset { border: 0; padding: 0; min-width: 0; }
 legend { font-weight: 800; font-size: 1.15rem; padding: 0; margin-bottom: .6rem; }
 #form { display: flex; flex-direction: column; gap: 1.75rem; flex: 1; }
-.ajustes { display: grid; gap: 1.75rem; }
+.ajustes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
 .painel { background: var(--verde); color: var(--branco); border-radius: 1rem; padding: .75rem; list-style: none; box-shadow: inset 0 0 0 4px var(--verde), inset 0 0 0 6px var(--branco); }
 .lista-temas label { display: flex; align-items: center; gap: .8rem; min-height: 3.25rem; padding: .3rem .6rem; border-radius: .5rem; cursor: pointer; font-weight: 700; font-size: 1.15rem; line-height: 1.15; }
 .lista-temas .nome { flex: 1; min-width: 0; overflow-wrap: anywhere; text-wrap: balance; padding-top: .15em; }
@@ -109,10 +109,14 @@ input[type=checkbox]:checked::after { transform: translateY(-2px) rotate(45deg);
 .azul { background: var(--azul); color: var(--branco); box-shadow: inset 0 0 0 4px var(--azul), inset 0 0 0 6px var(--branco); }
 .amarelo { background: var(--amarelo); color: var(--preto); box-shadow: inset 0 0 0 4px var(--amarelo), inset 0 0 0 6px var(--preto); }
 .passo { display: flex; align-items: center; gap: min(1.25rem, 6.25vw); }
-.disco { width: 6.5rem; height: 6.5rem; border-radius: 50%; background: var(--branco); border: .8rem solid var(--vermelho); color: var(--preto); display: grid; place-items: center; font-weight: 900; font-size: 1.9rem; letter-spacing: -.03em; padding-top: .2em; line-height: 1; font-variant-numeric: tabular-nums; }
-.metas { display: grid; grid-template-columns: repeat(3, 1fr) 1.5fr; gap: .5rem; }
+.disco { width: min(6.5rem, 36vw); height: min(6.5rem, 36vw); border-radius: 50%; background: var(--branco); border: min(.8rem, 4.4vw) solid var(--vermelho); color: var(--preto); display: grid; place-items: center; font-weight: 900; font-size: min(1.9rem, 10.5vw); letter-spacing: -.03em; padding-top: .2em; line-height: 1; font-variant-numeric: tabular-nums; }
+.metas { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .5rem; }
 .metas label { position: relative; display: grid; place-items: center; min-height: 3.25rem; border-radius: .7rem; background: var(--asfalto-claro); font-weight: 800; font-size: 1.15rem; text-align: center; line-height: 1; cursor: pointer; transition: background-color .15s, color .15s; }
-.metas label:last-child { font-size: .95rem; }
+.metas label { grid-column: span 2; }
+.metas label:nth-child(n+4) { grid-column: span 3; }
+#meta-campo { margin-top: .75rem; }
+#meta-campo label { display: block; font-weight: 700; margin-bottom: .4rem; }
+#meta-outra[aria-invalid=true] { box-shadow: inset 0 0 0 4px var(--vermelho); }
 .metas input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .metas label:has(:checked) { background: var(--branco); color: var(--preto); }
 .metas label:has(:focus-visible) { outline: 3px solid var(--branco); outline-offset: 3px; }
@@ -251,18 +255,21 @@ kbd { display: none; font: inherit; font-size: .8rem; opacity: .8; border: 2px s
 dialog { margin: auto; width: min(30rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); overflow: auto; border: 0; border-radius: 1.3rem; padding: 1.75rem min(1.5rem, 6vw) 1.5rem; background: var(--branco); color: var(--preto); box-shadow: 0 1.5rem 4rem rgb(0 0 0 / .4); }
 dialog[open] { animation: surgir .28s var(--saida); }
 /* Ao fechar, a janela some aos poucos e já não segura os toques. Fixa: fora do modal, ela sairia do lugar durante a saída. */
-dialog { position: fixed; inset: 0; height: fit-content; z-index: 5; transition: opacity .16s ease-out, transform .16s ease-out, display .16s allow-discrete, overlay .16s allow-discrete; }
+dialog { overflow-wrap: break-word; position: fixed; inset: 0; height: fit-content; z-index: 5; transition: opacity .16s ease-out, transform .16s ease-out, display .16s allow-discrete, overlay .16s allow-discrete; }
 dialog:not([open]) { opacity: 0; transform: scale(.97); pointer-events: none; }
 dialog::backdrop { transition: opacity .16s ease-out, display .16s allow-discrete, overlay .16s allow-discrete; }
 dialog:not([open])::backdrop { opacity: 0; }
 @keyframes surgir { from { opacity: 0; transform: translateY(1rem) scale(.97); } }
 dialog::backdrop { background: rgb(23 25 28 / .72); }
 #pausa::backdrop { background: var(--asfalto); }
+#regras .mais { margin-bottom: .6rem; }
+#regras .mais summary { color: var(--branco); padding-inline: min(1.1rem, 5.5vw); font-size: min(1.15rem, 7vw); }
+#regras .mais[open] summary { margin-bottom: .9rem; }
 dialog h2 { font-size: 1.8rem; margin-bottom: .9rem; }
 dialog p { margin-bottom: .9rem; }
 dialog form { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; margin-top: 1.25rem; }
 dialog h3 { font-size: 1.2rem; font-weight: 800; line-height: 1.2; margin: 1.25rem 0 .5rem; }
-#regras ul { padding-left: 1.2rem; display: grid; gap: .5rem; margin-bottom: .9rem; }
+#regras ul { padding-left: 1.2rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; margin-bottom: .9rem; }
 .gente { list-style: none; border-radius: .8rem; padding: .9rem 1.1rem .7rem; display: grid; gap: .5rem; font-weight: 700; font-size: 1.15rem; line-height: 1.2; overflow-wrap: anywhere; }
 .gente small { display: block; font-size: .95rem; font-weight: 600; }
 .nomes { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: .6rem; }
@@ -329,7 +336,7 @@ dt.clara { --cor: var(--branco); --tinta: var(--preto); box-shadow: inset 0 0 0 
 .papel:active { transform: scale(.97); }
 .papel small { display: block; font-size: .95rem; font-weight: 600; }
 #botao { height: 100dvh; min-height: 0; user-select: none; -webkit-user-select: none; }
-ol[data-guia] { padding-left: 1.4rem; display: grid; gap: .7rem; margin-bottom: .9rem; }
+ol[data-guia] { padding-left: 1.4rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; margin-bottom: .9rem; }
 #camera-video { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 1rem; background: var(--preto); margin-bottom: .75rem; }
 #escolher .acoes { max-height: 45dvh; overflow: auto; }
 .gigante { flex: 1; min-height: 0; flex-direction: column; gap: 1.25rem; border-radius: 1.75rem; font-weight: 900; font-size: clamp(2.6rem, 14vw, 5rem); letter-spacing: -.03em; }

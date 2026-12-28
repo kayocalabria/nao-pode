@@ -9,7 +9,7 @@ Divida a turma em dois times e faça o seu adivinhar a palavra em azul antes que
 ## 🎲 O que tem no jogo
 
 - **1.365 cartas em 7 temas:** Não Pode, Nostalgia anos 80 e 90, Futebol, Geek, Bíblia, Desafio extremo e Só para maiores.
-- **Do seu jeito:** cronômetro de 15 segundos a 5 minutos; partida até 10, 20 ou 30 pontos, ou sem limite; pular carta é opcional.
+- **Do seu jeito:** cronômetro de 15 segundos a 5 minutos; partida até 10, 20 ou 30 pontos, outro valor de 1 a 999, ou sem limite; pular carta é opcional.
 - **Times livres ou sorteados:** cada um escolhe o seu, ou o jogo sorteia.
 - **Fim da rodada:** reveja as palavras que saíram e corrija um resultado marcado errado.
 - **Celular, tablet ou computador:** depois da primeira visita, funciona até sem internet (menos a sala, que precisa de conexão).

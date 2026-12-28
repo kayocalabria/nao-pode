@@ -12,6 +12,9 @@ export const TEMAS = [
 
 export const TEMPO = { min: 15, max: 300, passo: 15 };
 export const METAS = [10, 20, 30, 0]; // 0 = sem limite
+/** Pontos digitados: número inteiro de 1 a 999, ou null. */
+export const lerMeta = (texto) => (/^\s*0*[1-9]\d{0,2}\s*$/.test(texto) ? Number(texto) : null);
+export const emPontos = (n) => `${n} ${n === 1 ? 'ponto' : 'pontos'}`;
 
 export const normal = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
@@ -69,8 +72,8 @@ export function oQueFalta(rodadas, meta, times) {
   if (terminou(rodadas, meta)) return '';
   if (!meta) return 'Partida sem limite de pontos: encerrem quando quiserem.';
   const p = placar(rodadas);
-  if (Math.max(...p) < meta) return `Partida até ${meta} pontos.`;
-  if (rodadas.length % 2) return `Alguém já chegou a ${meta} pontos. Falta a rodada do ${times[1]}, para os dois times jogarem o mesmo número de rodadas.`;
+  if (Math.max(...p) < meta) return `Partida até ${emPontos(meta)}.`;
+  if (rodadas.length % 2) return `Alguém já chegou a ${emPontos(meta)}. Falta a rodada do ${times[1]}, para os dois times jogarem o mesmo número de rodadas.`;
   return 'Empate: a partida continua, com mais uma rodada para cada time.';
 }
 

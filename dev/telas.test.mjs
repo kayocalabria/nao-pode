@@ -119,10 +119,31 @@ test('um aparelho: rodízio de nomes, pontos, toque duplo e aviso ao encerrar', 
   await a.fechar();
 });
 
+test('pontos para vencer: valor próprio vale na partida e fica guardado', async () => {
+  const a = await aparelho();
+  await a.tocar('#jogar'); await a.tocar('#modo-um'); await a.tela('config');
+  await a.tocar('#mais summary'); await a.tocar('[name=meta][value=outra]');
+  const digitar = (v) => a.ver(`(() => { const c = document.querySelector('#meta-outra'); c.focus(); c.value = '${v}'; c.dispatchEvent(new Event('input')); c.blur(); return c.value; })()`);
+  assert.equal(await digitar('15'), '15');
+  assert.equal(await digitar('0'), '15'); // inválido volta ao último que valia
+  assert.equal(await digitar(''), '15');
+  assert.match(await a.texto('#mais-resumo'), /15 pontos/);
+  await a.tocar('#config-voltar'); await a.tela('modo'); await a.tocar('#modo-um'); await a.tela('config');
+  assert.deepEqual(await a.ver("[document.querySelector('[name=meta]:checked').value, document.querySelector('#meta-outra').value, document.querySelector('#meta-campo').hidden]"), ['outra', '15', false]);
+  await a.tocar('#comecar'); await a.tocar('#pronto'); await a.tela('jogo');
+  await terminarRodada(a);
+  assert.match(await a.texto('#resumo-falta'), /até 15 pontos/);
+  await a.fechar();
+});
+
 test('janelas abrem, fecham e não ficam na frente', async () => {
   const a = await aparelho();
   await a.tocar('[data-tela=inicio] #inicio [data-regras]');
   await a.ate("document.querySelector('#regras').open");
+  for (const n of [1, 2]) {
+    await a.tocar(`#regras details:nth-of-type(${n}) summary`);
+    await a.ate(`document.querySelector('#regras details:nth-of-type(${n})').open`);
+  }
   await a.tocar('#regras form button');
   await a.ate("getComputedStyle(document.querySelector('#regras')).display === 'none'", 'a janela sumir da tela');
   await a.tocar('#jogar'); await a.tela('modo');
@@ -169,7 +190,8 @@ test('tela pequena com letra a 200%: nada passa da largura em nenhuma tela ou ja
   for (const pagina of ['', 'entrar.html']) {
     const a = await aparelho(pagina, { largura: 320, altura: 640 });
     await a.ate("document.querySelector('.tela:not([hidden])')"); await a.ver(GRANDE);
-    const largas = [], medir = async (nome) => { const s = await a.ver(SOBRA); if (s) largas.push(`${nome} => ${s}`); };
+    await a.ver("for (const d of document.querySelectorAll('details')) d.open = true; if (document.querySelector('#meta-campo')) document.querySelector('#meta-campo').hidden = false; 1");
+    const largas = [], medir = async (nome) => { const s = await a.ver(`${SOBRA} || [...document.querySelectorAll('dialog[open], .ajustes, summary')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => 'rola de lado: ' + e.id + ' ' + e.textContent.trim().slice(0, 30)).join('; ')`); if (s) largas.push(`${nome} => ${s}`); };
     for (const id of await a.ver("[...document.querySelectorAll('.tela')].map((t) => t.id)")) {
       await a.ver(`for (const t of document.querySelectorAll('.tela')) t.hidden = t.id !== '${id}'; 1`);
       await medir(`tela ${id}`);
