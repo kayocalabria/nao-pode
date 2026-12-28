@@ -333,6 +333,16 @@ test('nos 10 segundos finais liga a moldura e vibra uma vez por marca', async ()
   assert.equal(classes.has('urgente'), false);
 });
 
+test('som do convidado: cada carta só para quem dá as dicas ou fiscaliza, fim para todos', async () => {
+  const { somDaMudanca } = await import('../som.js');
+  const e = (fase, numero, a, b) => ({ fase, numero, pontos: [a, b], time: 0 }), antes = e('jogo', 1, 2, 2);
+  const casos = [[e('jogo', 2, 3, 2), 'acertou'], [e('jogo', 2, 2, 3), 'naopode'], [e('jogo', 2, 2, 2), 'pulou'], [e('jogo', 1, 2, 2), null], [e('pausa', 1, 2, 2), null]];
+  for (const [agora, nome] of casos) { assert.equal(somDaMudanca(antes, agora, true), nome); assert.equal(somDaMudanca(antes, agora, false), null); }
+  assert.equal(somDaMudanca(antes, e('resumo', 2, 2, 2), false), 'fim');
+  assert.equal(somDaMudanca(e('resumo', 2, 2, 2), e('fim', 2, 3, 2), false), 'vitoria');
+  assert.equal(somDaMudanca(null, e('fim', 2, 3, 2), false), null); // acabou de entrar
+});
+
 test('QR Code só é aceito se for de uma sala', async () => {
   const { codigoDe } = await import('../leitor.js');
   assert.equal(codigoDe('https://naopode.onrender.com/entrar.html?sala=B2CD'), 'B2CD');

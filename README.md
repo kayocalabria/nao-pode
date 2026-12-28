@@ -18,7 +18,7 @@ Divida a turma em dois times e faça o seu adivinhar a palavra em azul antes que
 
 Toque em **Jogar** e escolha:
 
-- **Só neste aparelho:** passem o aparelho para quem vai dar as dicas em cada rodada.
+- **Só neste aparelho:** passem o aparelho para quem vai dar as dicas em cada rodada. Com os times sorteados por nomes, o jogo diz de quem é a vez.
 - **Cada um no seu aparelho:** abra uma sala e chame a turma. Quem entra aponta a câmera para o QR Code, ou toca em **Entrar em uma sala** e lê o QR Code ou digita o código de 4 caracteres.
 
 Na sala, cada rodada tem dois papéis, e a tela mostra o nome e o time de cada um:
@@ -64,6 +64,7 @@ HTML, CSS e JavaScript puros, sem etapa de build.
 | `jogo.js` | Regras: baralho, placar, sorteio e fim de partida |
 | `app.js` | Telas, cronômetro e sons do aparelho principal |
 | `carta.js`, `janelas.js`, `alerta.js`, `qr.js` | Desenho da carta, janelas de regras e integrantes, aviso dos 10 segundos e QR Code |
+| `som.js` | Sons do jogo, em todos os aparelhos |
 | `papeis.js` | Quem dá as dicas e quem fiscaliza em cada rodada |
 | `espera.js` | Contagem enquanto o servidor da sala acorda |
 | `leitor.js`, `jsqr.js` | Leitor de QR Code pela câmera |

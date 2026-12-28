@@ -7,6 +7,7 @@ import { pintarTimes, pintarPapeis, escolherPessoa } from './papeis.js';
 import { acordar, pintarEspera } from './espera.js';
 import { codigoDe, temCamera, ler } from './leitor.js';
 import { pontosDaRodada } from './jogo.js';
+import { som, ligarAudio, tocar, somDaMudanca } from './som.js';
 
 const $ = (id) => document.getElementById(id);
 const todos = (s) => document.querySelectorAll(s);
@@ -20,10 +21,10 @@ const salvo = memoria.ler();
 // time: 0 ou 1, 'ver' (só placar), 'sorteio' (esperando o servidor sortear) ou null (ainda não escolheu)
 const eu = {
   id: salvo.codigo === codigo ? salvo.id : Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join(''),
-  nome: salvo.nome ?? '', time: salvo.codigo === codigo ? salvo.time : null, juiz: salvo.codigo === codigo && salvo.juiz === true,
+  som: salvo.som ?? true, nome: salvo.nome ?? '', time: salvo.codigo === codigo ? salvo.time : null, juiz: salvo.codigo === codigo && salvo.juiz === true,
 };
 let e = null, chegou = 0, fonte, bloqueio = 0, troca = 0, espera, conectado = false, entrando = false;
-const vibrar = (p) => navigator.vibrate?.(p);
+const vibrar = (p) => eu.som && navigator.vibrate?.(p);
 
 let tentativa = 0;
 // O id é o segredo deste aparelho: vai no corpo do pedido e volta um passe que abre uma conexão só.
@@ -48,6 +49,7 @@ async function conectar() {
     if (FORA.includes(e.fase)) return pintar();
     if (e.eu === null && (typeof eu.time === 'number' || eu.time === 'sorteio')) entrar(); // o servidor reiniciou ou a tela apagou: volta para o time
     if (e.eu !== null) { conferirTime(); conferirJuiz(); }
+    tocar[somDaMudanca(antes, e, rodadaMinha())]?.();
     if (antes?.fase === 'jogo' && e.fase === 'resumo') vibrar(600);
     // Meu pedido de troca saiu da lista: o aparelho principal respondeu.
     if (eu.juiz && antes?.fase === 'resumo' && e.fase === 'resumo' && antes.numero === e.numero) {
@@ -106,6 +108,8 @@ function conferirTime() {
 const fiscalDe = (time) => (e.juizes[time]?.presente ? e.juizes[time] : chefeDe(time) && { n: null, nome: chefeDe(time).nome });
 const chefeDe = (time) => (e.principal?.time === time ? e.principal : null); // quem joga com o aparelho principal
 const souDicador = () => typeof eu.time === 'number' && e.eu !== null && e.dicador === e.eu && e.time === eu.time;
+// Só quem dá as dicas ou fiscaliza ouve cada carta e os segundos finais: a turma toda apitando junto seria barulho.
+const rodadaMinha = () => souDicador() || (eu.juiz && e.time === 1 - eu.time);
 let cartaNova = 0; // um toque logo após a troca de carta era para a anterior
 function conferirJuiz() {
   const sou = e.juizes[eu.time]?.n === e.eu;
@@ -191,9 +195,9 @@ function pintar() {
   cartaNaTela = '';
 
   const [a, b] = pontos, frente = a === b ? null : a > b ? 0 : 1, valendo = ['passar', 'jogo', 'pausa'].includes(fase);
-  const sou = souDicador(), quem = quemDica(), rival = 1 - time, fiscal = fiscalDe(rival), rodada = e.rodada ?? '';
-  $('ranking-sobre').textContent = valendo ? `Rodada ${rodada}` : { resumo: `${e.historico?.tempo ? 'Tempo! ' : ''}Fim da rodada ${rodada}`, fim: 'Fim da partida' }[fase] ?? `Sala ${codigo}`;
-  titulo($('ranking-titulo'), valendo ? times[time] : fase === 'espera' ? 'Aguardando começar' : fase === 'fim' ? (frente === null ? 'Deu empate' : `Vitória: ${times[frente]}`)
+  const sou = souDicador(), adivinha = jogador && time === eu.time && !sou, quem = quemDica(), rival = 1 - time, fiscal = fiscalDe(rival), rodada = e.rodada ?? '';
+  $('ranking-sobre').textContent = valendo ? `Rodada ${rodada}${adivinha && fase === 'jogo' ? `, ${times[time]}` : ''}` : { resumo: `${e.historico?.tempo ? 'Tempo! ' : ''}Fim da rodada ${rodada}`, fim: 'Fim da partida' }[fase] ?? `Sala ${codigo}`;
+  titulo($('ranking-titulo'), adivinha && fase === 'jogo' ? 'Adivinhe!' : valendo ? times[time] : fase === 'espera' ? 'Aguardando começar' : fase === 'fim' ? (frente === null ? 'Deu empate' : `Vitória: ${times[frente]}`)
     : frente === null ? (a ? 'Tudo empatado' : 'Zero a zero') : `${times[frente]} na frente`);
   const faz = { passar: ['Você vai dar as dicas', 'vai dar as dicas'], jogo: ['Você está dando as dicas agora', 'está dando as dicas agora'] }[fase];
   $('ranking-quem').textContent = fase === 'pausa' ? 'Rodada pausada' : fase === 'resumo' && e.historico ? pontosDaRodada(e.historico, times) : fase === 'espera' ? 'A partida começa no aparelho de quem abriu a sala.' : !faz ? '' : sou ? faz[0] : `${quem ? `${quem.nome} ` : ''}${faz[1]}`;
@@ -203,7 +207,7 @@ function pintar() {
   $('ranking-papeis').hidden = fase !== 'passar';
   if (fase === 'passar') pintarPapeis($('ranking-papeis'), { nome: quem?.nome, time: times[time], trocar: time === eu.time && trocarDicas }, { nome: fiscal?.nome, time: times[rival], trocar: rival === eu.time && trocarFiscal });
   const meu = jogador ? fiscalDe(eu.time) : null;
-  $('ranking-fiscal').textContent = fase === 'jogo' ? (fiscal ? `${fiscal.nome} (${times[rival]}) está de olho` : '') : fase === 'passar' || !meu ? ''
+  $('ranking-fiscal').textContent = fase === 'jogo' ? (fiscal ? `${fiscal.nome} (${times[rival]}) está de olho` : '') : fase === 'passar' ? (adivinha ? 'Prepare-se: você vai adivinhar.' : '') : !meu ? ''
     : eu.juiz ? 'Você fiscaliza quando o outro time joga.' : `Quem fiscaliza pelo seu time: ${meu.nome}`;
   $('ranking-time').textContent = jogador ? `${eu.nome}, seu time: ${times[eu.time]}` : '';
   pintarHistorico(jogador);
@@ -284,6 +288,7 @@ for (const b of todos('[data-dica]')) {
 }
 
 // ---------- Cronômetro ----------
+let segundo = 0;
 function pintarRelogio() {
   const correndo = e?.fase === 'jogo' && eu.time !== null;
   const falta = correndo ? Math.max(0, e.restante - (performance.now() - chegou)) : 0, s = Math.ceil(falta / 1000);
@@ -293,6 +298,8 @@ function pintarRelogio() {
     if (r.lastElementChild.textContent !== String(s)) r.lastElementChild.textContent = s;
     r.querySelector('.anel').style.strokeDashoffset = 1 - falta / (e?.duracao || 1);
   }
+  if (correndo && s !== segundo && s <= FINAL && s > 0 && rodadaMinha()) tocar.tique();
+  segundo = s;
   reta(correndo ? s : null, vibrar);
   if (!e?.times) return;
   const nome = e.times[e.time], quem = quemDica();
@@ -371,6 +378,10 @@ async function manterAcesa() {
 document.addEventListener('visibilitychange', () => { if (!document.hidden && codigo && eu.time !== null) manterAcesa(); });
 
 $('nome').value = eu.nome;
+
+som.ligado = $('som').checked = eu.som;
+$('som').onchange = () => { eu.som = som.ligado = $('som').checked; memoria.gravar(); if (eu.som) tocar.acertou(); };
+addEventListener('click', ligarAudio, { capture: true }); // a cada toque: o celular corta o som quando a tela apaga
 
 // ---------- Câmera ----------
 let desligar, leitura = 0; // leitura: cada abertura da janela tem a sua; a que ficou para trás desliga a própria câmera

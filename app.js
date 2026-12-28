@@ -6,6 +6,7 @@ import { reta, FINAL } from './alerta.js';
 import { abrirJanela, abrirTime, integrantes, listaDoTime } from './janelas.js';
 import { pintarTimes, pintarPapeis, escolherPessoa } from './papeis.js';
 import { acordar, pintarEspera } from './espera.js';
+import { som, ligarAudio, tocar } from './som.js';
 
 const $ = (id) => document.getElementById(id);
 const calmo = matchMedia('(prefers-reduced-motion: reduce)');
@@ -18,7 +19,7 @@ const guardado = {
 const config = { times: ['Time Azul', 'Time Amarelo'], tempo: 60, meta: 20, temas: ['geral'], formacao: 'livre', lista: [], pular: false, permissao: true, rodizio: true, som: true, ...guardado.ler('np-config', {}) };
 const vistas = new Set(guardado.ler('np-vistas', []));
 let eu = null; // { nome, time } de quem joga com este aparelho; null = só controla o jogo
-let partida = guardado.ler('np-partida', null); // { times, tempo, meta, temas, pular, permissao, rodizio, dicas, ultima, rodadas, passando, andamento }
+let partida = guardado.ler('np-partida', null); // { times, tempo, meta, temas, pular, permissao, rodizio, dicas, ultima, rodadas, passando, andamento, fiscal }
 
 // ---------- Cartas ----------
 const cartas = {};
@@ -37,26 +38,13 @@ function comprar() {
 }
 
 // ---------- Som, vibração e tela acesa ----------
-let audio;
-function ligarAudio() {
-  audio ??= new (window.AudioContext || window.webkitAudioContext)();
-  audio.resume();
-}
-function nota(freq, inicio, dur, tipo = 'triangle', vol = 0.2) {
-  if (!config.som || !audio) return;
-  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + inicio;
-  o.type = tipo; o.frequency.value = freq;
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + dur);
-}
+som.ligado = config.som;
 const vibrar = (p) => config.som && navigator.vibrate?.(p);
 const sons = {
-  acertou() { nota(660, 0, .12); nota(990, .09, .22); vibrar(30); },
-  naopode() { nota(140, 0, .5, 'sawtooth', .28); nota(147, 0, .5, 'square', .16); vibrar([90, 40, 160]); },
-  pulou() { nota(330, 0, .08); },
-  tique() { nota(880, 0, .05, 'square', .07); },
-  fim() { [523, 415, 330].forEach((f, i) => nota(f, i * .16, .3, 'square', .14)); vibrar([200, 80, 200]); },
-  vitoria() { [523, 659, 784, 1047].forEach((f, i) => nota(f, i * .12, .35)); },
+  ...tocar,
+  acertou() { tocar.acertou(); vibrar(30); },
+  naopode() { tocar.naopode(); vibrar([90, 40, 160]); },
+  fim() { tocar.fim(); vibrar([200, 80, 200]); },
 };
 let trava;
 async function manterAcesa(sim) {
@@ -134,7 +122,6 @@ function pintarConfig() {
   $('tempo-menos').disabled = config.tempo <= TEMPO.min;
   $('tempo-mais').disabled = config.tempo >= TEMPO.max;
   $('permissao').parentElement.hidden = !config.pular || !sala.codigo;
-  $('rodizio-campo').hidden = !sala.codigo; // com um aparelho só, o jogo não sabe quem é quem
   $('mais-resumo').textContent = [`${config.tempo} segundos`, config.meta ? `${config.meta} pontos` : 'sem limite de pontos', config.pular ? 'pode pular' : 'sem pular'].join(' · ');
   pintarBotaoFormacao();
   $('comecar').setAttribute('aria-disabled', !config.temas.length);
@@ -184,7 +171,7 @@ $('tempo-mais').onclick = () => mudarTempo(TEMPO.passo);
 $('pular-sim').onchange = (e) => { config.pular = e.target.checked; pintarConfig(); };
 $('permissao').onchange = (e) => { config.permissao = e.target.checked; pintarConfig(); };
 $('rodizio').onchange = (e) => { config.rodizio = e.target.checked; pintarConfig(); };
-$('som').onchange = (e) => { config.som = e.target.checked; pintarConfig(); };
+$('som').onchange = (e) => { config.som = som.ligado = e.target.checked; pintarConfig(); };
 [0, 1].forEach((i) => {
   $(`time${i}`).oninput = (e) => { config.times[i] = e.target.value.trim() || ['Time Azul', 'Time Amarelo'][i]; pintarConfig(); };
 });
@@ -223,7 +210,7 @@ function pintarAjustes() {
   $('ajustes-salvar').disabled = falta;
   $('ajustes-salvar').textContent = falta ? 'Escolha pelo menos um tema' : 'Salvar';
   $('ajustes-permissao').parentElement.hidden = !$('ajustes-pular').checked || !sala.codigo;
-  $('ajustes-rodizio').parentElement.hidden = !sala.codigo;
+  $('ajustes-rodizio').parentElement.hidden = !sabeQuem();
 }
 function abrirAjustes() {
   temasPartida.marcar(partida.temas);
@@ -277,9 +264,25 @@ function dicadorDe(time) {
   const vez = proximo([...(eu?.time === time ? ['aqui'] : []), ...todos.map((p) => p.n)], partida.ultima?.[time]);
   return todos.find((p) => p.n === n) ?? todos.find((p) => p.n === vez) ?? null;
 }
+// Um aparelho só com os nomes sorteados: a vez passa de nome em nome, e fiscaliza quem dará as dicas pelo outro time.
+const listados = (time) => (!sala.codigo && modo() === 'nomes' ? config.lista.filter((p) => p.time === time).map(({ nome }) => ({ n: `nome:${nome}`, nome })) : []);
+function daLista(time, n = partida.dicas?.[time]) {
+  const gente = listados(time), vez = proximo(gente.map((p) => p.n), partida.ultima?.[time]);
+  return gente.find((p) => p.n === n) ?? gente.find((p) => p.n === vez) ?? null;
+}
+function trocarNaLista(time, dicas) {
+  const atual = dicas ? daLista(time) : daLista(time, partida.fiscal);
+  escolherPessoa({ titulo: dicas ? 'Trocar quem dá as dicas' : 'Trocar quem fiscaliza', nomeTime: partida.times[time], time, gente: listados(time).filter((p) => p.n !== atual?.n) }, (p) => {
+    if (dicas) return escolherDicador(time, p.n);
+    partida.fiscal = p.n;
+    salvar(); pintarPassar();
+  });
+}
 // Guarda a sugestão mostrada: alguém entrando na sala não muda quem já está pronto para começar.
 function fixarDicador(time) {
   partida.dicas ??= {};
+  const nome = daLista(time);
+  if (nome) { partida.dicas[time] = nome.n; return; }
   if (partida.dicas[time] !== undefined || (sala.codigo && sala.situacao !== 'aberta')) return; // sem conexão, a lista de pessoas está vazia
   const d = dicadorDe(time);
   if (d) partida.dicas[time] = d.n; else if (eu?.time === time) partida.dicas[time] = null;
@@ -290,12 +293,14 @@ function escolherDicador(time, n) {
 }
 const fiscalDe = (time) => (juizAdversario(1 - time) ? sala.juizes[time] : eu?.time === time ? { n: null, nome: eu.nome } : null);
 function trocarDicas() {
+  if (listados(daVez()).length) return trocarNaLista(daVez(), true);
   const time = daVez(), d = dicadorDe(time), gente = doTime(time).filter((p) => p.n !== d?.n);
   if (d) gente.push({ n: null, nome: eu?.time === time ? `${eu.nome} (este aparelho)` : 'Quem estiver com este aparelho' });
   escolherPessoa({ titulo: 'Trocar quem dá as dicas', nomeTime: partida.times[time], time, gente }, (p) => { if (document.body.dataset.tela === 'passar') escolherDicador(time, p.n); });
 }
 // Quem fiscaliza é sempre do time adversário ao que está jogando.
 function trocarFiscal() {
+  if (listados(1 - daVez()).length) return trocarNaLista(1 - daVez(), false);
   const time = 1 - daVez(), f = fiscalDe(time), gente = doTime(time).filter((p) => p.n !== f?.n);
   if (eu?.time === time && f?.n) gente.push({ n: null, nome: `${eu.nome} (este aparelho)` });
   escolherPessoa({ titulo: 'Trocar quem fiscaliza', nomeTime: partida.times[time], time, gente }, async (p) => {
@@ -303,15 +308,17 @@ function trocarFiscal() {
   });
 }
 function pintarPassar() {
-  const time = daVez(), rival = 1 - time, d = dicadorDe(time), quem = d ?? (eu?.time === time ? eu : null), fiscal = fiscalDe(rival), emSala = sala.situacao === 'aberta' && !!(eu || sala.pessoas.length);
+  const time = daVez(), rival = 1 - time, d = dicadorDe(time), porNome = !!(listados(0).length || listados(1).length), quem = d ?? (eu?.time === time ? eu : daLista(time)), fiscal = porNome ? daLista(rival, partida.fiscal) : fiscalDe(rival), emSala = sala.situacao === 'aberta' && !!(eu || sala.pessoas.length);
   $('passar-rodada').textContent = `Rodada ${partida.rodadas.length + 1}`;
   titulo($('passar-titulo'), partida.times[time]);
   $('passar-quem').textContent = quem ? `${quem.nome} vai dar as dicas` : 'vai dar as dicas';
-  $('passar-papeis').hidden = !emSala;
-  if (emSala) pintarPapeis($('passar-papeis'), { nome: quem?.nome, time: partida.times[time], trocar: doTime(time).length && trocarDicas },
-    { nome: fiscal?.nome, time: partida.times[rival], trocar: doTime(rival).length && trocarFiscal });
+  const temOutro = (t) => (porNome ? listados(t).length > 1 : doTime(t).length);
+  $('passar-papeis').hidden = !emSala && !porNome;
+  if (emSala || porNome) pintarPapeis($('passar-papeis'), { nome: quem?.nome, time: partida.times[time], trocar: temOutro(time) && trocarDicas },
+    { nome: fiscal?.nome, time: partida.times[rival], trocar: temOutro(rival) && trocarFiscal });
   const falta = fiscal?.n ? '' : !eu ? ` Este aparelho fiscaliza: deixe com alguém do ${partida.times[rival]}.` : eu.time === time ? ` Falta alguém do ${partida.times[rival]} na sala para fiscalizar.` : ` ${eu.nome}, você fiscaliza por aqui.`;
   $('passar-texto').textContent = d ? `${d.nome} começa a rodada no próprio aparelho.${falta}`
+    : porNome ? `Entregue o aparelho para ${quem?.nome ?? 'quem vai dar as dicas'}. ${fiscal?.nome ?? `Alguém do ${partida.times[rival]}`} fica ao lado e acompanha a carta. São ${partida.tempo} segundos.`
     : `${quem ? 'A carta aparece neste aparelho.' : 'Entregue o aparelho para quem vai dar as dicas.'} São ${partida.tempo} segundos.${emSala ? '' : ` Alguém do ${partida.times[rival]} fica ao lado, acompanha a carta e aperta “Não pode!” se ouvir uma palavra proibida.`}`;
   $('pronto').parentElement.hidden = !!d;
 }
@@ -432,8 +439,9 @@ function pintarControles() {
   if (longe) {
     const time = partida.times[rodada.time];
     $('quem').textContent = `${dicador.nome} está dando as dicas agora · ${time}`;
-    $('longe').firstElementChild.textContent = `${dicador.nome} está dando as dicas agora`;
-    $('longe').lastElementChild.textContent = `${time}. A carta aparece no aparelho de ${dicador.nome}, não neste.`;
+    const adivinha = eu?.time === rodada.time, agora = `${dicador.nome} está dando as dicas agora`;
+    $('longe').firstElementChild.textContent = adivinha ? 'Adivinhe!' : agora;
+    $('longe').lastElementChild.textContent = `${adivinha ? agora : time}. A carta aparece no aparelho de ${dicador.nome}, não neste.`;
   }
   $('acertou').hidden = longe;
   $('naopode').hidden = soPlacar;
@@ -504,10 +512,11 @@ function acabou() {
   rodada.cartas.push({ ...atual, res: 'pulou', juiz: false });
   rodada.tempo = restante <= 0; // false: terminaram pela pausa
   const { time } = rodada;
-  (partida.ultima ??= [{}, {}])[time][dicador?.n ?? 'aqui'] = partida.rodadas.length;
+  (partida.ultima ??= [{}, {}])[time][dicador?.n ?? daLista(time)?.n ?? 'aqui'] = partida.rodadas.length;
   if (partida.rodizio !== false) delete partida.dicas?.[time]; // a próxima vez do time sugere outra pessoa
   partida.rodadas.push(rodada);
   delete partida.andamento;
+  delete partida.fiscal;
   trocas = [];
   rodada = dicador = null;
   fiscalAqui = false;
@@ -765,8 +774,11 @@ $('eu-nome').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); e
 // Sem nomes sorteados ainda, a sala funciona como "cada um escolhe".
 const modo = () => ((config.formacao === 'nomes' && !config.lista.length) || (config.formacao === 'sorteio' && !sala.codigo) ? 'livre' : config.formacao);
 function pintarBotaoFormacao() {
+  $('rodizio-campo').hidden = !sabeQuem();
   for (const b of document.querySelectorAll('[data-formacao]')) b.textContent = modo() === 'livre' ? 'Sortear times' : modo() === 'nomes' ? 'Sortear de novo ou mudar nomes' : 'Times sorteados na entrada. Mudar';
 }
+// Só dá para sugerir quem joga com a sala aberta ou com os nomes escritos.
+const sabeQuem = () => !!sala.codigo || modo() === 'nomes';
 const dadosTimes = () => ({ times: estado().times, pessoas: sala.pessoas, principal: eu, juizes: sala.juizes, lista: modo() === 'nomes' ? config.lista : [], comSala: sala.situacao === 'aberta' });
 function pintarFormacao(aviso = '') {
   const m = config.formacao === 'sorteio' && !sala.codigo ? 'livre' : config.formacao, na = sala.pessoas.length + !!eu, nomes = nomesDe($('nomes').value).length;
