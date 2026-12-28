@@ -58,6 +58,6 @@ HTML, CSS e JavaScript puros, sem etapa de build.
 
 As salas ficam só na memória do servidor, que precisa rodar em uma única instância. Numa hospedagem só de arquivos o jogo funciona, mas sem a sala.
 
-## 💡 Inspiração e créditos
+## 💡 Inspiração
 
 Inspirado no [Não Pode, da Party Games](https://playpartygames.com.br/products/nao-pode), e no Mega Senha, da Estrela. É um projeto de fã, gratuito e sem vínculo com as marcas.
