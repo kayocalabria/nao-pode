@@ -6,10 +6,11 @@ import { SERVIDOR } from './endereco.js';
 import { pintarTimes, pintarPapeis, escolherPessoa } from './papeis.js';
 import { acordar, pintarEspera } from './espera.js';
 import { codigoDe, temCamera, ler } from './leitor.js';
+import { pontosDaRodada } from './jogo.js';
 
 const $ = (id) => document.getElementById(id);
 const todos = (s) => document.querySelectorAll(s);
-const FORA = ['inexistente', 'encerrada', 'cheia'];
+const FORA = ['inexistente', 'encerrada', 'cheia', 'repetida'];
 const codigo = (new URLSearchParams(location.search).get('sala') ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
 const memoria = {
   ler() { try { return JSON.parse(localStorage.getItem('np-eu')) ?? {}; } catch { return {}; } },
@@ -24,14 +25,26 @@ const eu = {
 let e = null, chegou = 0, fonte, bloqueio = 0, troca = 0, espera, conectado = false, entrando = false;
 const vibrar = (p) => navigator.vibrate?.(p);
 
-function conectar() {
+let tentativa = 0;
+// O id é o segredo deste aparelho: vai no corpo do pedido e volta um passe que abre uma conexão só.
+async function conectar() {
   fonte?.close();
-  const f = fonte = new EventSource(`${SERVIDOR}sala/${codigo}/eventos?id=${eu.id}`);
+  const vez = ++tentativa, deNovo = () => setTimeout(() => vez === tentativa && conectar(), 2000);
+  let passe;
+  try {
+    const r = await fetch(`${SERVIDOR}sala/${codigo}/passe`, { method: 'POST', body: JSON.stringify({ id: eu.id }) });
+    if (vez !== tentativa) return;
+    if (r.status === 404) { e = { fase: 'inexistente' }; pintar(); return deNovo(); }
+    if (!r.ok) throw new Error(r.status);
+    ({ passe } = await r.json());
+  } catch { return vez === tentativa && caiu(deNovo); }
+  if (vez !== tentativa) return;
+  const f = fonte = new EventSource(`${SERVIDOR}sala/${codigo}/eventos?passe=${passe}`);
   f.onopen = () => { conectado = true; avisar(''); };
   f.onmessage = (ev) => {
     const novo = JSON.parse(ev.data), antes = e;
     e = novo; chegou = performance.now();
-    if (e.fase === 'encerrada') f.close(); // sem isto, a reconexão trocaria o aviso por "não achei a sala"
+    if (['encerrada', 'repetida'].includes(e.fase)) f.close(); // sem isto, a reconexão trocaria o aviso por "não achei a sala" ou tomaria a vez da outra aba
     if (FORA.includes(e.fase)) return pintar();
     if (e.eu === null && (typeof eu.time === 'number' || eu.time === 'sorteio')) entrar(); // o servidor reiniciou ou a tela apagou: volta para o time
     if (e.eu !== null) { conferirTime(); conferirJuiz(); }
@@ -59,11 +72,12 @@ function conectar() {
     }
     pintar();
   };
-  f.onerror = () => {
-    conectado = false;
-    if (e && !FORA.includes(e.fase)) avisar('Sem conexão. Tentando de novo…');
-    if (f.readyState === EventSource.CLOSED && f === fonte) setTimeout(() => f === fonte && conectar(), 3000);
-  };
+  f.onerror = () => { f.close(); if (f === fonte) caiu(deNovo); };
+}
+function caiu(deNovo) {
+  conectado = false;
+  if (e && !FORA.includes(e.fase)) avisar('Sem conexão. Tentando de novo…');
+  deNovo();
 }
 async function pedir(acao, dados) {
   try { return (await fetch(`${SERVIDOR}sala/${codigo}/${acao}`, { method: 'POST', body: JSON.stringify({ id: eu.id, ...dados }) })).ok; } catch { return false; }
@@ -132,7 +146,7 @@ function pintar() {
     for (const d of todos('dialog[open]')) d.close();
     $('codigo-texto').textContent = {
       inexistente: `Não achei a sala ${codigo}. Confira o código no aparelho de quem abriu a sala.`,
-      encerrada: 'A sala foi fechada no aparelho principal.', cheia: 'A sala está cheia.' }[e.fase];
+      encerrada: 'A sala foi fechada no aparelho principal.', cheia: 'A sala está cheia.', repetida: 'Esta sala foi aberta em outra aba deste aparelho. Continue por lá.' }[e.fase];
     return mostrar('codigo');
   }
   const { times, pontos, fase, time, juizes, pessoas } = e;
@@ -178,11 +192,11 @@ function pintar() {
 
   const [a, b] = pontos, frente = a === b ? null : a > b ? 0 : 1, valendo = ['passar', 'jogo', 'pausa'].includes(fase);
   const sou = souDicador(), quem = quemDica(), rival = 1 - time, fiscal = fiscalDe(rival), rodada = e.rodada ?? '';
-  $('ranking-sobre').textContent = valendo ? `Rodada ${rodada}` : { resumo: `Fim da rodada ${rodada}`, fim: 'Fim da partida' }[fase] ?? `Sala ${codigo}`;
+  $('ranking-sobre').textContent = valendo ? `Rodada ${rodada}` : { resumo: `${e.historico?.tempo ? 'Tempo! ' : ''}Fim da rodada ${rodada}`, fim: 'Fim da partida' }[fase] ?? `Sala ${codigo}`;
   titulo($('ranking-titulo'), valendo ? times[time] : fase === 'espera' ? 'Aguardando começar' : fase === 'fim' ? (frente === null ? 'Deu empate' : `Vitória: ${times[frente]}`)
     : frente === null ? (a ? 'Tudo empatado' : 'Zero a zero') : `${times[frente]} na frente`);
   const faz = { passar: ['Você vai dar as dicas', 'vai dar as dicas'], jogo: ['Você está dando as dicas agora', 'está dando as dicas agora'] }[fase];
-  $('ranking-quem').textContent = fase === 'pausa' ? 'Rodada pausada' : fase === 'espera' ? 'A partida começa no aparelho de quem abriu a sala.' : !faz ? '' : sou ? faz[0] : `${quem ? `${quem.nome} ` : ''}${faz[1]}`;
+  $('ranking-quem').textContent = fase === 'pausa' ? 'Rodada pausada' : fase === 'resumo' && e.historico ? pontosDaRodada(e.historico, times) : fase === 'espera' ? 'A partida começa no aparelho de quem abriu a sala.' : !faz ? '' : sou ? faz[0] : `${quem ? `${quem.nome} ` : ''}${faz[1]}`;
   pintarTimes($('ranking-placar'), { times, pontos, jogando: valendo ? time : undefined }, (i) => abrirTime(e, i));
   $('pronto').hidden = !sou || !['passar', 'pausa'].includes(fase);
   $('pronto').textContent = fase === 'pausa' ? 'Continuar' : 'Estou pronto';
@@ -359,9 +373,10 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && co
 $('nome').value = eu.nome;
 
 // ---------- Câmera ----------
-let desligar;
+let desligar, leitura = 0; // leitura: cada abertura da janela tem a sua; a que ficou para trás desliga a própria câmera
 $('ler-qr').hidden = !temCamera();
 $('ler-qr').onclick = async () => {
+  const vez = ++leitura, vale = () => vez === leitura;
   $('camera-texto').textContent = 'Abrindo a câmera…';
   abrirJanela($('camera'));
   try {
@@ -369,17 +384,18 @@ $('ler-qr').onclick = async () => {
       const sala = codigoDe(texto);
       if (sala) location.href = `entrar.html?sala=${sala}`; else $('camera-texto').textContent = 'Este QR Code não é de uma sala do Não Pode.';
       return !!sala;
-    });
-    if (!$('camera').open) return parar(); // fecharam antes de a câmera abrir
+    }, vale);
+    if (!vale()) return parar(); // fecharam antes de a câmera abrir
     desligar = parar;
     if ($('camera-texto').textContent === 'Abrindo a câmera…') $('camera-texto').textContent = 'É o QR Code que aparece no aparelho de quem abriu a sala.';
   } catch {
+    if (!vale()) return;
     $('camera').close();
     $('codigo-texto').textContent = 'Não consegui abrir a câmera. Digite o código da sala.';
     $('campo').focus();
   }
 };
-$('camera').onclose = () => { desligar?.(); desligar = null; };
+$('camera').onclose = () => { leitura++; desligar?.(); desligar = null; };
 
 // ---------- Espera ----------
 acordar();

@@ -59,6 +59,21 @@ export function terminou(rodadas, meta) {
   return meta > 0 && rodadas.length > 0 && rodadas.length % 2 === 0 && a !== b && Math.max(a, b) >= meta;
 }
 
+/** Pontos que uma rodada rendeu: "Azul: +3 · Amarelo: +1". */
+export function pontosDaRodada(rodada, times) {
+  const p = placar([rodada]);
+  return [0, 1].filter((t) => p[t]).map((t) => `${times[t]}: +${p[t]}`).join(' · ') || 'Ninguém pontuou.';
+}
+/** Por que a partida ainda não acabou, ou '' quando acabou. */
+export function oQueFalta(rodadas, meta, times) {
+  if (terminou(rodadas, meta)) return '';
+  if (!meta) return 'Partida sem limite de pontos: encerrem quando quiserem.';
+  const p = placar(rodadas);
+  if (Math.max(...p) < meta) return `Partida até ${meta} pontos.`;
+  if (rodadas.length % 2) return `Alguém já chegou a ${meta} pontos. Falta a rodada do ${times[1]}, para os dois times jogarem o mesmo número de rodadas.`;
+  return 'Empate: a partida continua, com mais uma rodada para cada time.';
+}
+
 // ---------- Sorteio de times ----------
 export const NOME_MAX = 14;
 /** "Ana, Bia" ou um nome por linha; sem repetidos. */

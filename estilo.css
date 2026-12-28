@@ -146,7 +146,8 @@ body[data-cor="0"] .azul, body[data-cor="1"] .amarelo { box-shadow: inset 0 0 0 
 /* Passar o celular */
 .do-time { color: var(--branco); }
 body[data-cor="1"] .do-time { color: var(--preto); }
-#passar .rodape { background: none; }
+#passar .rodape { margin-inline: -2px; padding-inline: 2px; background: linear-gradient(transparent, var(--azul) 1rem); }
+body[data-cor="1"] #passar .rodape { background: linear-gradient(transparent, var(--amarelo) 1rem); }
 #passar .rodape[hidden] { display: none; }
 #passar h1 { font-size: min(clamp(2.5rem, 12vw, 4.25rem), calc((min(100vw, 34rem) - 2rem) / (var(--letras, 1) * .62))); letter-spacing: -.035em; line-height: .95; overflow-wrap: anywhere; }
 #passar p { font-size: 1.2rem; font-weight: 600; max-width: 26rem; }
@@ -215,6 +216,7 @@ kbd { display: none; font: inherit; font-size: .8rem; opacity: .8; border: 2px s
 @media (hover: hover) and (min-width: 56rem) { kbd { display: inline-block; } }
 
 /* Resumo */
+.fechamento { margin-top: -.5rem; font-weight: 700; overflow-wrap: anywhere; } #resumo-pontos { font-size: 1.35rem; font-weight: 900; }
 #resumo .dica, #historico > p { font-weight: 600; }
 .historico .linha { display: flex; align-items: center; gap: .5rem; }
 .palavra { flex: 1; min-width: 0; min-height: 3.25rem; padding: .3rem .5rem; background: none; border-radius: .5rem; font-weight: 700; font-size: 1rem; text-align: left; line-height: 1.15; overflow-wrap: anywhere; }

@@ -13,6 +13,8 @@ regras.innerHTML = `
   <h2 id="regras-titulo" tabindex="-1" autofocus>Como jogar</h2>
   <p>Dividam-se em dois times. Em cada rodada, uma pessoa dá dicas para o próprio time adivinhar a palavra do topo da carta, sem dizer nenhuma das cinco proibidas.</p>
   <p>Alguém do time adversário fiscaliza: acompanha a carta e aperta “Não pode!” se ouvir uma das proibidas.</p>
+  <h3>Como se vence</h3>
+  <p>Os times se revezam, uma rodada cada. Vence quem tiver mais pontos depois que alguém chegar à pontuação combinada e os dois times tiverem jogado o mesmo número de rodadas. Se der empate, a partida continua.</p>
   <h3>Como dar dicas</h3>
   <ul>
     <li><b>Uma palavra por vez.</b> Cada dica é uma palavra só.</li>

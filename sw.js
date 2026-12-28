@@ -1,5 +1,5 @@
 // Funciona sem internet: responde do cache e atualiza por trás para a próxima abertura.
-const CACHE = 'nao-pode-14';
+const CACHE = 'nao-pode-15';
 const ARQUIVOS = ['./', 'estilo.css', 'app.js', 'jogo.js', 'sala.js', 'qr.js', 'alerta.js', 'carta.js', 'janelas.js', 'endereco.js', 'papeis.js', 'espera.js', 'leitor.js', 'entrar.html', 'entrar.js', 'manifest.json', 'icone.svg', 'icone-192.png', 'icone-512.png',
   'fontes/overpass-latin.woff2', ...['geral', 'nostalgia', 'futebol', 'geek', 'biblia', 'extremo', 'maiores'].map((t) => `cartas/${t}.txt`)];
 

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { connect } from 'node:net';
 import { criarServidor } from '../servidor.js';
 import { qr } from '../qr.js';
 
@@ -10,8 +11,10 @@ const base = `http://127.0.0.1:${servidor.address().port}`;
 test.after(() => { servidor.close(); servidor.closeAllConnections(); });
 
 const publicar = (codigo, estado, chave = CHAVE) => fetch(`${base}/sala/${codigo}`, { method: 'PUT', headers: { 'x-chave': chave }, body: JSON.stringify(estado) });
-async function ouvir(codigo, busca) {
-  const r = await fetch(`${base}/sala/${codigo}/eventos?${busca}`), leitor = r.body.pipeThrough(new TextDecoderStream()).getReader();
+const pedirPasse = (codigo, { chave, id }, b = base) => fetch(`${b}/sala/${codigo}/passe`, { method: 'POST', headers: chave ? { 'x-chave': chave } : {}, body: JSON.stringify({ id }) });
+async function ouvir(codigo, quem, b = base) {
+  const { passe } = await (await pedirPasse(codigo, Object.fromEntries(new URLSearchParams(quem)), b)).json();
+  const r = await fetch(`${b}/sala/${codigo}/eventos?passe=${passe}`), leitor = r.body.pipeThrough(new TextDecoderStream()).getReader();
   let sobra = '';
   return {
     fechar: () => leitor.cancel(),
@@ -78,9 +81,9 @@ test('a carta só chega ao juiz do time adversário, e só durante a rodada', { 
   const carta = { resposta: 'Sol', proibidas: ['luz', 'dia', 'calor', 'praia', 'verão'] };
   await publicar('JK23', { fase: 'jogo', time: 0, vez: 1, carta });
   const ana = await participar('JK23', 'ana', 'Ana', 1, true), bia = await participar('JK23', 'bia', 'Bia', 1), caio = await participar('JK23', 'caio', 'Caio', 0, true);
-  const semId = await ouvir('JK23', 'x=1');
+  const soVendo = await ouvir('JK23', 'id=visita');
   const conferir = async (vez, quemVe) => {
-    for (const [nome, c] of Object.entries({ ana, bia, caio, semId })) assert.deepEqual((await c.ate((m) => m.vez === vez)).carta, nome === quemVe ? carta : undefined, `${nome}, vez ${vez}`);
+    for (const [nome, c] of Object.entries({ ana, bia, caio, soVendo })) assert.deepEqual((await c.ate((m) => m.vez === vez)).carta, nome === quemVe ? carta : undefined, `${nome}, vez ${vez}`);
   };
   await publicar('JK23', { fase: 'jogo', time: 0, vez: 2, carta });
   await conferir(2, 'ana');
@@ -230,7 +233,58 @@ test('sala recusa chave errada, corpo grande e pedido inválido', { timeout: 500
   assert.equal(await pedir('CD45', 'entrar', { id: 'fora', nome: 'Zé', time: 0 }), 403);
   assert.equal(await pedir('CD45', 'entrar', { id: 'ana', nome: '  ', time: 0 }), 400);
   assert.equal(await pedir('ZZ99', 'comando', { id: 'ana', tipo: 'naopode', numero: 1 }), 404);
-  for (const [codigo, busca] of [['CD45', 'chave=ERRADA'], ['ZZ99', 'id=ana']]) assert.equal((await (await ouvir(codigo, busca)).ate(() => true)).fase, 'inexistente');
+  for (const [codigo, quem, status] of [['CD45', { chave: 'ERRADA' }, 403], ['CD45', { id: '' }, 400], ['ZZ99', { id: 'ana' }, 404]]) assert.equal((await pedirPasse(codigo, quem)).status, status);
+  const { passe } = await (await pedirPasse('CD45', { id: 'leo' })).json(), abrir = () => fetch(`${base}/sala/CD45/eventos?passe=${passe}`);
+  const primeira = await abrir();
+  assert.deepEqual([primeira.status, (await abrir()).status], [200, 403]); // cada passe vale uma vez
+  await primeira.body.cancel();
+  assert.match(await (await fetch(`${base}/sala/CD45/eventos?chave=${CHAVE}`)).text(), /^retry: 2000\n\ndata: .*"inexistente"/); // a chave não abre mais pelo endereço, e a página antiga espera entre as tentativas
+});
+
+test('quem fiscaliza segura o posto enquanto a tela apaga por um instante', { timeout: 5000 }, async () => {
+  await publicar('WX23', { fase: 'jogo', time: 0, principal: { nome: 'Edu', time: 0 } }); // o posto do time do Edu fica vago de propósito
+  const ana = await participar('WX23', 'ana', 'Ana', 1), bia = await participar('WX23', 'bia', 'Bia', 1);
+  await bia.ate((m) => m.pessoas.length === 2);
+  await ana.fechar();
+  assert.equal((await bia.ate((m) => m.pessoas.length === 1)).juizes[1].nome, 'Ana');
+  await bia.ate((m) => m.juizes[1]?.nome === 'Bia');
+});
+
+test('o mesmo aparelho ocupa uma vaga só, e a conexão antiga é avisada', { timeout: 5000 }, async () => {
+  await publicar('YZ23', { fase: 'espera' });
+  const antiga = await ouvir('YZ23', 'id=ana');
+  const host = await ouvir('YZ23', `chave=${CHAVE}`);
+  await ouvir('YZ23', 'id=ana');
+  await antiga.ate((m) => m.fase === 'repetida');
+  await ouvir('YZ23', 'id=bia');
+  await host.ate((m) => m.total === 2);
+});
+
+test('limites: salas novas por IP, sala parada cede a vaga e quem não lê é desligado', { timeout: 30_000 }, async () => {
+  const s = criarServidor(undefined, 100);
+  await new Promise((ok) => s.listen(0, '127.0.0.1', ok));
+  const b = `http://127.0.0.1:${s.address().port}`, L = 'BCDFGHJKLM';
+  const abrir = (i, ip, estado = {}) => fetch(`${b}/sala/${[1000, 100, 10, 1].map((d) => L[Math.floor(i / d) % 10]).join('')}`, { method: 'PUT', headers: { 'x-chave': CHAVE, 'cf-connecting-ip': ip }, body: JSON.stringify(estado) }).then((r) => r.status);
+  try {
+    for (let i = 0; i < 20; i++) assert.equal(await abrir(i, 'a'), 200);
+    assert.equal(await abrir(20, 'a'), 429);
+    assert.equal(await abrir(0, 'a'), 200); // atualizar uma sala que já existe não conta
+    const viva = await ouvir('BBBB', `chave=${CHAVE}`, b);
+    for (let i = 20; i < 501; i++) assert.equal(await abrir(i, `ip${Math.floor(i / 20)}`), 200); // a 501ª entra no lugar de uma parada
+    assert.equal((await pedirPasse('BBBC', { id: 'x' }, b)).status, 404);
+    assert.equal((await pedirPasse('BBBB', { id: 'x' }, b)).status, 200); // a que tem aparelho conectado fica
+    // Conecta e nunca lê: a fila passa de 1 MB, e o servidor desliga.
+    const { passe } = await (await pedirPasse('BBBB', { id: 'mudo' }, b)).json(), mudo = connect(s.address().port, '127.0.0.1');
+    mudo.on('error', () => {});
+    mudo.write(`GET /sala/BBBB/eventos?passe=${passe} HTTP/1.1\r\nHost: x\r\n\r\n`);
+    await viva.ate((m) => m.total === 1);
+    mudo.pause();
+    let saiu = false;
+    const aviso = viva.ate((m) => m.total === 0).then(() => { saiu = true; });
+    for (let i = 0; i < 600 && !saiu; i++) await abrir(0, 'a', { x: 'a'.repeat(60_000) });
+    await aviso;
+    mudo.destroy();
+  } finally { s.close(); s.closeAllConnections(); }
 });
 
 test('servidor entrega o jogo e esconde o resto', async () => {

@@ -52,7 +52,7 @@ export async function publicar() {
       const { rede } = await r.json();
       const link = new URL(`entrar.html?sala=${codigo}`, rede ? `${rede}/` : location.href).href;
       if (sala.situacao !== 'aberta' || sala.link !== link) { Object.assign(sala, { link, situacao: 'aberta' }); ligacoes.mudou(); }
-      if (!fonte) escutar();
+      if (!fonte) await escutar();
     } catch {
       if (codigo !== sala.codigo) continue;
       if (sala.situacao !== 'sem-conexao' && (sala.situacao !== 'abrindo' || Date.now() - sala.desde > ACORDAR)) { sala.situacao = 'sem-conexao'; ligacoes.mudou(); }
@@ -62,13 +62,25 @@ export async function publicar() {
   }
   enviando = false;
 }
-function escutar() {
-  const f = fonte = new EventSource(`${SERVIDOR}sala/${sala.codigo}/eventos?chave=${sala.chave}`);
+// A chave vai no cabeçalho e volta um passe que abre uma conexão só: assim ela não fica em registros de endereços.
+async function escutar() {
+  const { codigo, chave } = sala;
+  const r = await fetch(`${SERVIDOR}sala/${codigo}/passe`, { method: 'POST', headers: { 'x-chave': chave }, body: '{}' });
+  if (codigo !== sala.codigo) return;
+  if (!r.ok) throw new Error(r.status);
+  const { passe } = await r.json();
+  if (codigo !== sala.codigo) return;
+  const f = fonte = new EventSource(`${SERVIDOR}sala/${codigo}/eventos?passe=${passe}`);
   f.onmessage = (e) => {
     const m = JSON.parse(e.data);
-    if (m.tipo === 'inexistente') publicar();
-    else if (m.tipo === 'presenca') { sala.juizes = m.juizes; sala.pessoas = m.pessoas; sala.total = m.total; ligacoes.mudou(); }
+    if (m.tipo === 'presenca') { sala.juizes = m.juizes; sala.pessoas = m.pessoas; sala.total = m.total; ligacoes.mudou(); }
     else ligacoes.comando(m);
   };
-  f.onerror = () => { if (f.readyState === EventSource.CLOSED && f === fonte) { fonte = null; publicar(); } };
+  f.onerror = () => { // o passe já foi usado: em vez da reconexão do navegador, pede outro
+    f.close();
+    if (f !== fonte) return;
+    fonte = null;
+    clearTimeout(repetir);
+    repetir = setTimeout(publicar, 2000);
+  };
 }

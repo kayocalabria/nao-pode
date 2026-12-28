@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { TEMAS, lerCartas, montarBaralho, normal, placar, terminou } from '../jogo.js';
+import { TEMAS, lerCartas, montarBaralho, normal, oQueFalta, placar, pontosDaRodada, terminou } from '../jogo.js';
 
 const r = (time, ...res) => ({ time, cartas: res.map((x) => ({ res: x })) });
 
@@ -15,6 +15,17 @@ test('partida só termina com rodadas iguais, meta batida e sem empate', () => {
   assert.equal(terminou([r(0, 'acertou'), r(1, 'acertou')], 1), false);
   assert.equal(terminou([r(0, 'acertou'), r(1)], 0), false);
   assert.equal(terminou([], 10), false);
+});
+
+test('fim da rodada mostra os pontos e explica por que a partida continua', () => {
+  const t = ['Azul', 'Amarelo'];
+  assert.equal(pontosDaRodada(r(0, 'acertou', 'acertou', 'naopode', 'pulou'), t), 'Azul: +2 · Amarelo: +1');
+  assert.equal(pontosDaRodada(r(1, 'pulou'), t), 'Ninguém pontuou.');
+  assert.match(oQueFalta([r(0, 'acertou')], 2, t), /até 2 pontos/);
+  assert.match(oQueFalta([r(0, 'acertou', 'acertou')], 2, t), /Falta a rodada do Amarelo/);
+  assert.match(oQueFalta([r(0, 'acertou'), r(1, 'acertou')], 1, t), /Empate/);
+  assert.match(oQueFalta([r(0)], 0, t), /sem limite/);
+  assert.equal(oQueFalta([r(0, 'acertou'), r(1)], 1, t), '');
 });
 
 test('baralho não repete resposta e põe as já vistas no fim', () => {

@@ -23,13 +23,14 @@ async function escolherLeitor() {
   };
 }
 
-/** Mostra a câmera em `video` e chama `aoLer` com cada texto lido, até ele devolver true. Devolve a função que desliga a câmera. */
-export async function ler(video, aoLer) {
+/** Mostra a câmera em `video` e chama `aoLer` com cada texto lido, até ele devolver true. Devolve a função que desliga a câmera. `vale` diz se quem pediu ainda espera por ela. */
+export async function ler(video, aoLer, vale) {
   const camera = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
   let ligado = true;
-  const desligar = () => { ligado = false; video.srcObject = null; for (const t of camera.getTracks()) t.stop(); };
+  const desligar = () => { ligado = false; if (video.srcObject === camera) video.srcObject = null; for (const t of camera.getTracks()) t.stop(); };
   try {
     const decifrar = await escolherLeitor();
+    if (!vale()) { desligar(); return desligar; }
     video.srcObject = camera;
     await video.play();
     (async () => {
