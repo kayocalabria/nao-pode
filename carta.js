@@ -22,6 +22,30 @@ export function ajustar(raiz) {
   }
 }
 
+const calmo = matchMedia('(prefers-reduced-motion: reduce)');
+/** A carta antiga sai por cima da nova, sem travar os botões. Chame antes de pintar a nova. */
+export function despedir(carta, res) {
+  if (carta.hidden) return;
+  const velha = carta.cloneNode(true), mesa = carta.parentElement;
+  velha.classList.add('saindo');
+  velha.ariaHidden = 'true';
+  velha.removeAttribute('id');
+  velha.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id'));
+  mesa.querySelectorAll('.saindo').forEach((e) => e.remove());
+  mesa.append(velha);
+  const emblema = res === 'naopode' && document.querySelector('.emblema'); // o carimbo só existe no aparelho principal
+  if (emblema) {
+    const c = emblema.cloneNode(true);
+    c.setAttribute('class', 'carimbo');
+    velha.append(c);
+    if (!calmo.matches) c.animate([{ transform: 'scale(1.9) rotate(-12deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 170, easing: 'cubic-bezier(.3,0,.2,1)' });
+  }
+  const fim = { acertou: 'translateY(-115%) rotate(3deg)', pulou: 'translateX(-115%) rotate(-4deg)', naopode: 'translateY(120%) rotate(-5deg)' }[res];
+  const quadros = calmo.matches ? [{ opacity: 1 }, { opacity: 0 }] : [{ transform: 'none' }, { transform: fim }];
+  velha.animate(quadros, { duration: 280, delay: emblema ? 620 : 0, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' })
+    .finished.then(() => velha.remove(), () => {});
+}
+
 export const icone = (id) => {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   s.setAttribute('aria-hidden', 'true');

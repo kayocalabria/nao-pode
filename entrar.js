@@ -1,6 +1,6 @@
 // Aparelho do convidado: placar e cronômetro para todos; carta e controles para quem dá as dicas; espelho da carta e botão "Não pode!" para quem fiscaliza (o juiz, no código).
 import { reta, FINAL } from './alerta.js';
-import { pintarCarta, ajustar, el, RES, nomeRes, pintarResultado, linhaCarta, titulo } from './carta.js';
+import { pintarCarta, despedir, ajustar, el, RES, nomeRes, pintarResultado, linhaCarta, titulo } from './carta.js';
 import { abrirJanela, abrirTime } from './janelas.js';
 import { SERVIDOR } from './endereco.js';
 import { pintarTimes, pintarPapeis, escolherPessoa } from './papeis.js';
@@ -49,7 +49,8 @@ async function conectar() {
     if (FORA.includes(e.fase)) return pintar();
     if (e.eu === null && (typeof eu.time === 'number' || eu.time === 'sorteio')) entrar(); // o servidor reiniciou ou a tela apagou: volta para o time
     if (e.eu !== null) { conferirTime(); conferirJuiz(); }
-    tocar[somDaMudanca(antes, e, rodadaMinha())]?.();
+    saida = somDaMudanca(antes, e, rodadaMinha());
+    tocar[saida]?.();
     if (antes?.fase === 'jogo' && e.fase === 'resumo') vibrar(600);
     // Meu pedido de troca saiu da lista: o aparelho principal respondeu.
     if (eu.juiz && antes?.fase === 'resumo' && e.fase === 'resumo' && antes.numero === e.numero) {
@@ -142,7 +143,15 @@ function bloquear(ms) {
   setTimeout(() => { if (performance.now() >= bloqueio - 5) $('naopode').removeAttribute('aria-disabled'); }, ms);
 }
 
-let cartaNaTela = '';
+let cartaNaTela = '', saida = null; // saida: por que a carta mudou
+function trocarCarta(mesa) {
+  const chave = JSON.stringify(e.carta);
+  if (e.carta && chave !== cartaNaTela) {
+    if (cartaNaTela && saida) despedir(mesa.querySelector('.carta'), saida);
+    pintarCarta(mesa, e.carta);
+  }
+  cartaNaTela = chave;
+}
 addEventListener('resize', () => { if (cartaNaTela) ajustar($(document.body.dataset.tela === 'dica' ? 'mesa-dica' : 'mesa')); });
 function pintar() {
   pintarRelogio();
@@ -169,9 +178,7 @@ function pintar() {
     $('mesa').hidden = !e.carta;
     if (e.pedido) for (const d of todos('dialog[open]')) d.close(); // a resposta do pulo não pode esperar atrás de uma janela
     mostrar('botao', String(eu.time));
-    const chave = JSON.stringify(e.carta);
-    if (e.carta && chave !== cartaNaTela) pintarCarta($('mesa'), e.carta);
-    cartaNaTela = chave;
+    trocarCarta($('mesa'));
     if ($('pedido').hidden === !!e.pedido) {
       $('pedido').hidden = !e.pedido;
       $('controles').hidden = !!e.pedido;
@@ -182,9 +189,7 @@ function pintar() {
   }
   if (fase === 'jogo' && souDicador() && e.carta) {
     mostrar('dica', String(eu.time));
-    const chave = JSON.stringify(e.carta);
-    if (chave !== cartaNaTela) pintarCarta($('mesa-dica'), e.carta);
-    cartaNaTela = chave;
+    trocarCarta($('mesa-dica'));
     const pular = document.querySelector('[data-dica=pular]');
     pular.hidden = !e.podePular;
     pular.setAttribute('aria-disabled', !!e.pedido);

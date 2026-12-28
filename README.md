@@ -52,7 +52,7 @@ cd nao-pode
 npm start
 ```
 
-Depois, abra `http://localhost:4173`. Para rodar os testes: `./dev/testar.sh`.
+Depois, abra `http://localhost:4173`. Para rodar os testes: `./dev/testar.sh`. Os testes de tela abrem o jogo no Google Chrome, sem janela, e precisam do Node 22 ou mais novo; sem eles, são pulados.
 
 ## 🗂️ Como o projeto é organizado
 

@@ -1,7 +1,7 @@
 import { TEMAS, TEMPO, METAS, normal, lerCartas, montarBaralho, placar, terminou, pontosDaRodada, oQueFalta, nomesDe, dividir, menorTime, proximo } from './jogo.js';
 import { sala, configurar, abrir, fechar, publicar, mandarTimes, mandarFiscal } from './sala.js';
 import { qr } from './qr.js';
-import { pintarCarta, ajustar, icone, el, RES, nomeRes, pintarResultado, linhaCarta, titulo } from './carta.js';
+import { pintarCarta, despedir, ajustar, icone, el, RES, nomeRes, pintarResultado, linhaCarta, titulo } from './carta.js';
 import { reta, FINAL } from './alerta.js';
 import { abrirJanela, abrirTime, integrantes, listaDoTime } from './janelas.js';
 import { pintarTimes, pintarPapeis, escolherPessoa } from './papeis.js';
@@ -9,7 +9,6 @@ import { acordar, pintarEspera } from './espera.js';
 import { som, ligarAudio, tocar } from './som.js';
 
 const $ = (id) => document.getElementById(id);
-const calmo = matchMedia('(prefers-reduced-motion: reduce)');
 
 // ---------- Memória no aparelho ----------
 const guardado = {
@@ -406,27 +405,6 @@ function pintarRelogio(s) {
   reta(s, vibrar);
 }
 
-// A carta antiga sai por cima da nova, sem travar os botões.
-function despedir(res) {
-  if ($('carta').hidden) return;
-  const velha = $('carta').cloneNode(true);
-  velha.classList.add('saindo');
-  velha.ariaHidden = 'true';
-  velha.removeAttribute('id');
-  velha.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id'));
-  $('mesa').querySelectorAll('.saindo').forEach((e) => e.remove());
-  $('mesa').append(velha);
-  if (res === 'naopode') {
-    const c = document.querySelector('.emblema').cloneNode(true);
-    c.setAttribute('class', 'carimbo');
-    velha.append(c);
-    if (!calmo.matches) c.animate([{ transform: 'scale(1.9) rotate(-12deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 170, easing: 'cubic-bezier(.3,0,.2,1)' });
-  }
-  const fim = { acertou: 'translateY(-115%) rotate(3deg)', pulou: 'translateX(-115%) rotate(-4deg)', naopode: 'translateY(120%) rotate(-5deg)' }[res];
-  const quadros = calmo.matches ? [{ opacity: 1 }, { opacity: 0 }] : [{ transform: 'none' }, { transform: fim }];
-  velha.animate(quadros, { duration: 280, delay: res === 'naopode' ? 620 : 0, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' })
-    .finished.then(() => velha.remove(), () => {});
-}
 // Ver os integrantes não para a rodada: os outros celulares continuam marcando.
 const ocupado = () => document.querySelector('dialog[open]:not(#integrantes)');
 function pedir(sim) {
@@ -473,7 +451,7 @@ function responder(res, juiz = false) {
   ultimoToque = juiz ? agora + 850 : agora; // se os dois marcarem a mesma falta, o toque daqui não cai na carta nova
   rodada.cartas.push({ ...atual, res, juiz: juiz && res === 'naopode' });
   sons[res]();
-  despedir(res);
+  despedir($('carta'), res);
   pintarPlacar();
   virar();
 }
@@ -672,6 +650,7 @@ function comando(m) {
   desfazer(i);
   avisar(`${partida.times[time]} desfez o “Não pode”.`);
 }
+let naTurma; // quem já estava na lista: só quem chega agora entra com movimento
 function pintarSala() {
   const { codigo, link, situacao, total } = sala;
   // O juiz adversário passou o posto para cá ou caiu: quem joga com este aparelho no time dele assume na hora.
@@ -701,8 +680,10 @@ function pintarSala() {
     $('sala-qr').firstElementChild.setAttribute('d', m.flatMap((l, y) => l.map((preto, x) => (preto ? `M${x} ${y}h1v1h-1z` : ''))).join(''));
   }
   const dados = dadosTimes(), gente = [0, 1].map((i) => integrantes(dados, i).map((p) => p.nome));
+  const antes = naTurma, novo = (nome, i) => antes?.codigo === codigo && !antes.gente[i].includes(nome);
+  naTurma = { codigo, gente };
   $('sala-times').replaceChildren(...times.map((nome, i) => el('li', {}, el('button', { type: 'button', className: i ? 'amarelo' : 'azul', onclick: () => abrirTime(dadosTimes(), i) },
-    el('span', { textContent: nome }), el('b', { textContent: gente[i].join(', ') || 'Ninguém ainda' })))));
+    el('span', { textContent: nome }), el('b', {}, ...(gente[i].length ? gente[i].flatMap((p, j) => [j ? ', ' : '', el('em', { className: novo(p, i) ? 'chegou' : '', textContent: p })]) : ['Ninguém ainda']))))));
   const vazios = times.filter((_, i) => !gente[i].length);
   $('sala-vendo').textContent = [total ? `${total} ${total === 1 ? 'aparelho entrou' : 'aparelhos entraram'}.` : 'Nenhum outro aparelho entrou ainda.',
     vazios.length === 1 && `${vazios[0]} ainda está vazio.`, vazios.length === 2 && 'Os dois times estão vazios.', vazios.length && 'Dá para começar assim: quem faltar joga passando este aparelho.'].filter(Boolean).join(' ');
