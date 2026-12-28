@@ -1,3 +1,4 @@
+import { request } from 'node:http';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -301,7 +302,6 @@ test('com SITE, o servidor cuida só da sala e leva quem abrir o jogo para o end
   try {
     const r = await ir('/entrar.html?sala=AB23');
     assert.deepEqual([r.status, r.headers.get('location')], [301, 'https://jogo.exemplo/entrar.html?sala=AB23']);
-    assert.match(await (await ir('/sw.js')).text(), /unregister/);
     assert.equal((await ir('/acordar')).status, 204);
     const previa = await ir('/sala/AB23', { method: 'OPTIONS' });
     assert.deepEqual([previa.status, previa.headers.get('access-control-allow-headers')], [204, 'x-chave']);
@@ -341,6 +341,28 @@ test('som do convidado: cada carta só para quem dá as dicas ou fiscaliza, fim 
   assert.equal(somDaMudanca(antes, e('resumo', 2, 2, 2), false), 'fim');
   assert.equal(somDaMudanca(e('resumo', 2, 2, 2), e('fim', 2, 3, 2), false), 'vitoria');
   assert.equal(somDaMudanca(null, e('fim', 2, 3, 2), false), null); // acabou de entrar
+});
+
+test('acento partido entre dois pedaços chega inteiro', async () => {
+  const b = Buffer.from(JSON.stringify({ fase: 'espera', times: ['Leões', 'B'], pontos: [0, 0], time: 0 })), corte = b.indexOf(Buffer.from('õ')) + 1;
+  await new Promise((ok, erro) => {
+    const r = request(`${base}/sala/ACNT`, { method: 'PUT', headers: { 'x-chave': CHAVE } }, (x) => { x.resume(); ok(); }).on('error', erro);
+    r.write(b.subarray(0, corte)); setTimeout(() => r.end(b.subarray(corte)), 50);
+  });
+  const { passe } = await (await pedirPasse('ACNT', { id: 'ze' })).json();
+  const r = await fetch(`${base}/sala/ACNT/eventos?passe=${passe}`), leitor = r.body.getReader();
+  assert.match(new TextDecoder().decode((await leitor.read()).value), /Leões/);
+  await leitor.cancel();
+});
+
+test('quem pede passes sem parar não derruba o passe dos outros', async () => {
+  await fetch(`${base}/sala/PASS`, { method: 'PUT', headers: { 'x-chave': CHAVE }, body: '{"fase":"espera","time":0}' });
+  const pedir = (ip) => fetch(`${base}/sala/PASS/passe`, { method: 'POST', headers: { 'cf-connecting-ip': ip }, body: '{"id":"a"}' }).then((r) => r.json());
+  const { passe } = await pedir('10.0.0.1');
+  for (let i = 0; i < 201; i++) await pedir('10.0.0.2');
+  const r = await fetch(`${base}/sala/PASS/eventos?passe=${passe}`);
+  assert.equal(r.status, 200);
+  await r.body.cancel();
 });
 
 test('QR Code só é aceito se for de uma sala', async () => {

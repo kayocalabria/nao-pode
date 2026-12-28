@@ -23,16 +23,11 @@ const MAX_CONEXOES_IP = 200, MAX_NOVAS_IP = 20, MINUTO = 60_000, VALE_PASSE = 30
 const ipDe = (req) => req.headers['cf-connecting-ip'] ?? req.socket.remoteAddress;
 
 // Com SITE, este servidor cuida só da sala: o jogo está em outro endereço e quem abrir o antigo é levado para lá.
-// Quem já tinha o jogo salvo no aparelho abriria a cópia antiga para sempre; este sw.js apaga a cópia e recarrega.
-const DESPEDIDA = `self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((n) => Promise.all(n.map((x) => caches.delete(x))))
-  .then(() => self.registration.unregister()).then(() => self.clients.matchAll({ type: 'window' })).then((c) => c.forEach((x) => x.navigate(x.url)))));`;
-
 export function criarServidor(SITE = process.env.SITE, tolerancia = TOLERANCIA) {
   // codigo -> { chave, estado, host, visto, convidados: Map(resposta, id), pessoas: Map(id, { n, nome, time }), juizes: [id, id],
   //   postos: [bool, bool] diz se o posto foi preenchido sozinho (quem o tinha pode retomar),
   //   sorteados: Map(id, { nome, time }) } guarda o time de quem apagou a tela, para o sorteio seguinte continuar equilibrado.
-  //   passes: Map(passe, { id, ate }): cada um abre uma conexão só, para a chave e o id não irem no endereço. id null = aparelho principal.
+  //   passes: Map(passe, { id, ip, ate }): cada um abre uma conexão só, para a chave e o id não irem no endereço. id null = aparelho principal.
   // O id é o segredo de cada celular; para os outros só vai o número n.
   const salas = new Map(), conexoes = new Map(), novas = new Map(); // conexoes: ip -> quantas abertas; novas: ip -> { n, ate }
   function enviar(res, dados) {
@@ -85,16 +80,17 @@ export function criarServidor(SITE = process.env.SITE, tolerancia = TOLERANCIA) 
 
   async function corpo(req, maximo = 4096) {
     let t = '';
+    req.setEncoding('utf8'); // um acento pode chegar partido entre dois pedaços
     for await (const parte of req) { t += parte; if (t.length > maximo) throw new Error('corpo grande demais'); }
     const d = JSON.parse(t);
     if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('corpo inválido');
     return d;
   }
 
-  function criarPasse(s, id) {
-    const passe = randomUUID();
-    s.passes.set(passe, { id, ate: Date.now() + VALE_PASSE });
-    if (s.passes.size > MAX_PASSES) s.passes.delete(s.passes.keys().next().value);
+  function criarPasse(s, id, ip) {
+    const passe = randomUUID(), doIp = [...s.passes].filter(([, p]) => p.ip === ip);
+    if (doIp.length >= MAX_PASSES) s.passes.delete(doIp[0][0]); // quem pede sem parar só perde os próprios
+    s.passes.set(passe, { id, ip, ate: Date.now() + VALE_PASSE });
     return passe;
   }
   function eventos(req, res, codigo, busca) {
@@ -180,8 +176,8 @@ export function criarServidor(SITE = process.env.SITE, tolerancia = TOLERANCIA) 
     }
     const pedido = await corpo(req), { id } = pedido;
     if (acao === 'passe') {
-      if (chave !== undefined) return s.chave === chave ? fim(200, { passe: criarPasse(s, null) }) : fim(403);
-      return typeof id === 'string' && id && id.length <= 64 ? fim(200, { passe: criarPasse(s, id) }) : fim(400);
+      if (chave !== undefined) return s.chave === chave ? fim(200, { passe: criarPasse(s, null, ipDe(req)) }) : fim(403);
+      return typeof id === 'string' && id && id.length <= 64 ? fim(200, { passe: criarPasse(s, id, ipDe(req)) }) : fim(400);
     }
     if (acao === 'juiz' && chave !== undefined) { // o aparelho principal troca quem fiscaliza, de qualquer time
       if (s.chave !== chave) return fim(403);
@@ -258,7 +254,6 @@ export function criarServidor(SITE = process.env.SITE, tolerancia = TOLERANCIA) 
       if (sala) return await rotaSala(req, res, sala[1], sala[2], url.searchParams);
       if (!['GET', 'HEAD'].includes(req.method)) { res.writeHead(405); return res.end(); }
       if (url.pathname === '/acordar') { res.writeHead(204, { 'Cache-Control': 'no-store' }); return res.end(); }
-      if (SITE && url.pathname === '/sw.js') { res.writeHead(200, { 'Content-Type': TIPOS['.js'], 'Cache-Control': 'no-cache' }); return res.end(DESPEDIDA); }
       if (SITE) { res.writeHead(301, { Location: `${SITE}${url.pathname}${url.search}`, 'Cache-Control': 'no-cache' }); return res.end(); }
       await arquivo(req, res, url.pathname);
     } catch {
@@ -270,6 +265,7 @@ export function criarServidor(SITE = process.env.SITE, tolerancia = TOLERANCIA) 
     for (const [ip, v] of novas) if (v.ate < Date.now()) novas.delete(ip);
     for (const [codigo, s] of salas) {
       if (Date.now() - s.visto > VALIDADE) { encerrar(codigo, s); continue; }
+      for (const [passe, p] of s.passes) if (p.ate < Date.now()) s.passes.delete(passe);
       for (const r of [s.host, ...s.convidados.keys()]) r?.write(':\n\n'); // mantém a conexão viva e revela quem caiu
     }
   }, 25_000);

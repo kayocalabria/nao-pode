@@ -172,14 +172,15 @@ body[data-cor="1"] #passar .rodape { background: linear-gradient(transparent, va
 #jogo, #dica { height: 100dvh; min-height: 0; gap: .75rem; user-select: none; -webkit-user-select: none; }
 .topo { display: grid; grid-template-columns: 1fr auto; gap: .75rem; align-items: center; }
 .topo .placar { grid-template-columns: 1fr; gap: .4rem; }
-.topo .placar > button { padding: .45rem .8rem .3rem; flex-wrap: nowrap; min-height: 3.1rem; }
-.topo .placar span { display: block; white-space: nowrap; }
-.topo .placar b { font-size: 1.6rem; }
-.relogio { position: relative; width: 6.6rem; height: 6.6rem; display: grid; place-items: center; }
+.topo .placar > button { padding: .45rem min(.8rem, 4vw) .3rem; flex-wrap: nowrap; min-height: 3.1rem; }
+.topo .placar span { display: block; white-space: nowrap; font-size: min(1rem, 5vw); }
+.topo .placar b { font-size: min(1.6rem, 11vw); }
+/* vw: com a letra do aparelho aumentada, o relógio não toma o lugar do placar */
+.relogio { position: relative; width: min(6.6rem, 33vw); height: min(6.6rem, 33vw); display: grid; place-items: center; }
 .relogio svg { position: absolute; inset: 0; transform: rotate(-90deg); }
 .relogio .fundo { fill: var(--branco); stroke: #e9b9c0; stroke-width: 16; }
 .relogio .anel { fill: none; stroke: var(--vermelho); stroke-width: 16; stroke-dasharray: 1; }
-.relogio span { position: relative; color: var(--preto); font-weight: 900; font-size: 2.5rem; line-height: 1; letter-spacing: -.04em; padding-top: .14em; font-variant-numeric: tabular-nums; }
+.relogio span { position: relative; color: var(--preto); font-weight: 900; font-size: min(2.5rem, 12.5vw); line-height: 1; letter-spacing: -.04em; padding-top: .14em; font-variant-numeric: tabular-nums; }
 .relogio.acabando span { color: var(--vermelho); }
 .mesa { flex: 1; min-height: 9rem; position: relative; }
 /* Carta como a do jogo físico: faixa azul para a palavra, faixas brancas para as proibidas */
@@ -297,13 +298,14 @@ dt.clara { --cor: var(--branco); --tinta: var(--preto); box-shadow: inset 0 0 0 
 .convidado .aviso { position: fixed; top: max(1rem, env(safe-area-inset-top)); }
 .convidado:is([data-tela=botao], [data-tela=dica]) .aviso { inset-inline: 1rem 7rem; max-width: none; } /* sem cobrir o cronômetro nem a carta */
 .par:has(> [hidden]) { grid-template-columns: 1fr; }
-.convidado .cabeca { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-#botao h1, #dica h1 { font-size: 1.7rem; overflow-wrap: anywhere; }
-#botao .relogio { width: 5.2rem; height: 5.2rem; } #botao .relogio span { font-size: 2rem; }
+.convidado .cabeca > :first-child { flex: 1 1 0; min-width: min-content; max-width: 100%; }
+.convidado .cabeca { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+#botao h1, #dica h1 { font-size: min(1.7rem, 9vw); overflow-wrap: anywhere; }
+#botao .relogio { width: min(5.2rem, 26vw); height: min(5.2rem, 26vw); } #botao .relogio span { font-size: min(2rem, 10vw); }
 .convidado .relogio { flex: none; }
 .rotulo { font-weight: 800; font-size: 1.15rem; margin-bottom: -.5rem; }
 .campo-nome { width: 100%; min-height: 3.75rem; border: 0; border-radius: .9rem; background: var(--branco); color: var(--preto); font-weight: 800; font-size: 1.4rem; padding: .7rem 1.1rem .5rem; }
-.convidado .centro h1 { font-size: min(clamp(2.6rem, 12vw, 4.25rem), calc((min(100vw, 34rem) - 2rem) / (var(--letras, 1) * .62))); letter-spacing: -.035em; line-height: .95; overflow-wrap: anywhere; }
+.convidado .centro h1 { font-size: min(clamp(2.6rem, 12vw, 4.25rem), calc((min(100vw, 34rem) - 2rem) / (var(--letras, 1) * .62))); letter-spacing: -.035em; line-height: .95; overflow-wrap: break-word; } /* sem espaço para a palavra inteira, o relógio desce */
 .convidado .centro p { font-size: 1.25rem; font-weight: 600; max-width: 26rem; }
 .convidado .centro p:empty { display: none; }
 #form-codigo { display: grid; gap: .75rem; }
@@ -319,7 +321,7 @@ ol[data-guia] { padding-left: 1.4rem; display: grid; gap: .7rem; margin-bottom: 
 .gigante svg { width: min(45vw, 28dvh); height: min(45vw, 28dvh); }
 /* Com a carta espelhada, o botão divide a tela com ela */
 #botao:has(.mesa:not([hidden])) { gap: .75rem; }
-.mesa:not([hidden]) + .gigante { flex: none; flex-direction: row; gap: .75rem; min-height: 5.5rem; border-radius: 1.2rem; font-size: 2.2rem; }
+.mesa:not([hidden]) + .gigante { flex: none; flex-direction: row; gap: .75rem; min-height: 5.5rem; border-radius: 1.2rem; font-size: min(2.2rem, 11vw); }
 .mesa:not([hidden]) + .gigante svg { width: 1.2em; height: 1.2em; }
 .gigante[aria-disabled=true] { --cor: #7d0a1d; --tinta: #f3d3d8; }
 

@@ -55,7 +55,9 @@ async function manterAcesa(sim) {
 }
 
 // ---------- Telas ----------
+let mudouTela = 0;
 function mostrar(tela, cor = '') {
+  if (document.body.dataset.tela !== tela) mudouTela = performance.now();
   for (const s of document.querySelectorAll('.tela')) s.hidden = s.id !== tela;
   document.body.dataset.tela = tela;
   document.body.dataset.cor = cor;
@@ -66,6 +68,10 @@ function mostrar(tela, cor = '') {
   if (tela !== 'inicio' && !history.state?.np) history.pushState({ np: true }, '');
   publicar();
 }
+// O segundo toque de um toque duplo cairia no botão que a tela nova pôs no mesmo lugar.
+addEventListener('click', (e) => {
+  if (performance.now() - mudouTela < 400) { e.preventDefault(); e.stopPropagation(); }
+}, { capture: true });
 let naTela = { times: config.times, pontos: [0, 0] }; // último placar mostrado, para a sala
 function pintarPlacar() {
   const pontos = placar(partida.rodadas);
@@ -406,7 +412,6 @@ function despedir(res) {
   const velha = $('carta').cloneNode(true);
   velha.classList.add('saindo');
   velha.ariaHidden = 'true';
-  velha.removeAttribute('aria-live');
   velha.removeAttribute('id');
   velha.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id'));
   $('mesa').querySelectorAll('.saindo').forEach((e) => e.remove());
@@ -854,7 +859,7 @@ $('trazer').onclick = () => {
 $('pausar').onclick = pausar;
 $('desfazer').onclick = () => { if (performance.now() - trocaPedido >= 500) desfazer(); };
 $('seguir').onclick = seSemTrocas(() => (terminou(partida.rodadas, partida.meta) ? fim() : passar()));
-$('encerrar').onclick = seSemTrocas(() => confirmar('Encerrar a partida?', 'O placar atual vira o resultado final.', 'Encerrar', 'Continuar jogando', fim));
+$('encerrar').onclick = seSemTrocas(() => confirmar('Encerrar a partida?', `${partida.rodadas.length % 2 ? `${partida.times[0]} jogou uma rodada a mais que ${partida.times[1]}. ` : ''}O placar atual vira o resultado final.`, 'Encerrar', 'Continuar jogando', fim));
 $('revanche').onclick = novaPartida;
 $('mudar').onclick = abrirConfig;
 addEventListener('keydown', (e) => {

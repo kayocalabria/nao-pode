@@ -1,4 +1,5 @@
 // Desenho da carta, igual no aparelho principal e no celular do juiz.
+let desenhadas = 0;
 export function pintarCarta(raiz, { resposta, proibidas }) {
   const h = raiz.querySelector('h2');
   h.textContent = resposta;
@@ -8,6 +9,8 @@ export function pintarCarta(raiz, { resposta, proibidas }) {
     li.style.setProperty('--letras', Math.max(p.length, 8));
     return li;
   }));
+  // O leitor de tela avisa que a carta mudou, mas não lê a resposta em voz alta: quem adivinha está ao lado.
+  raiz.querySelector('[role=status]').textContent = `Carta nova, número ${++desenhadas}`;
   ajustar(raiz);
 }
 // Respostas longas quebram em várias linhas: encolhe até caber na faixa.
