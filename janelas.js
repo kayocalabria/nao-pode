@@ -12,7 +12,7 @@ regras.setAttribute('aria-labelledby', 'regras-titulo');
 regras.innerHTML = `
   <h2 id="regras-titulo" tabindex="-1" autofocus>Como jogar</h2>
   <p>Dividam-se em dois times. Em cada rodada, uma pessoa dá dicas para o próprio time adivinhar a palavra do topo da carta, sem dizer nenhuma das cinco proibidas.</p>
-  <p>Alguém do time adversário acompanha a carta para fiscalizar.</p>
+  <p>Alguém do time adversário fiscaliza: acompanha a carta e aperta “Não pode!” se ouvir uma das proibidas.</p>
   <h3>Como dar dicas</h3>
   <ul>
     <li><b>Uma palavra por vez.</b> Cada dica é uma palavra só.</li>
@@ -27,12 +27,13 @@ regras.innerHTML = `
     <div><dt class="vermelha">Não pode!</dt><dd>Falou uma palavra proibida: um ponto para o outro time.</dd></div>
     <div><dt class="clara">Pular</dt><dd>Troca a carta e ninguém pontua. Só aparece se for permitido ao criar a partida.</dd></div>
   </dl>
-  <h3>Com vários celulares</h3>
-  <p>Em “Abrir sala”, todos entram com o próprio celular e acompanham o placar e o cronômetro. Em “Sortear times”, dá para cada um escolher o time, sortear quando a pessoa entra ou sortear a partir dos nomes. Toque no nome de um time para ver quem está nele.</p>
-  <p>Quem dá as dicas vê a carta e os botões no próprio celular. O time escolhe quem vai ser antes de cada rodada.</p>
-  <p>Na vez do adversário, o juiz de cada time vê a mesma carta, com o botão “Não pode!”. Ele também responde aos pedidos para pular e pode passar o posto em “Alterar juiz”.</p>
-  <p>Quem abriu a sala também pode jogar, em “Jogar com este aparelho”. Entre as rodadas, “Mudar temas” troca as cartas sem mexer no placar nem na sala.</p>
-  <p>No fim da rodada, os times veem as palavras. Se um resultado estiver errado, o juiz pede a troca, e o aparelho principal aprova ou recusa.</p>
+  <h3>Cada um no seu aparelho</h3>
+  <p>Em “Jogar”, escolha “Cada um no seu aparelho”. A turma entra pelo QR Code ou pelo código, e todos acompanham o placar e o cronômetro.</p>
+  <p><b>Quem dá as dicas</b> vê a carta e os botões na própria tela. A cada rodada vai a próxima pessoa do time, e o time pode trocar antes de começar.</p>
+  <p><b>Quem fiscaliza</b> é do time adversário: vê a mesma carta, tem o botão “Não pode!” e responde aos pedidos para pular. É a primeira pessoa do time a entrar, até alguém trocar.</p>
+  <p>Na criação da partida, dá para cada um escolher o time ou deixar o jogo sortear. Toque no nome de um time para ver quem está nele.</p>
+  <p>Entre as rodadas, “Mudar temas” troca as cartas sem mexer no placar nem na sala. “Usar mais aparelhos” abre uma sala no meio da partida.</p>
+  <p>No fim da rodada, os times veem as palavras. Se um resultado estiver errado, quem fiscaliza pede a troca, e o aparelho que abriu a sala aprova ou recusa.</p>
   <form method="dialog"><button class="placa preta">Entendi</button></form>`;
 
 const janelaTime = el('dialog', { id: 'integrantes' });
@@ -47,10 +48,10 @@ for (const b of document.querySelectorAll('[data-regras]')) b.addEventListener('
 /** Quem está no time: celulares na sala, quem joga no aparelho principal e nomes sorteados que ainda não entraram. */
 export function integrantes({ pessoas = [], principal, juizes = [], lista = [], comSala = true }, time) {
   const juiz = juizes[time]?.presente ? juizes[time] : null;
-  const gente = pessoas.filter((p) => p.time === time).map((p) => ({ nome: p.nome, nota: juiz?.n === p.n ? 'juiz' : '' }));
-  if (principal?.time === time) gente.push({ nome: principal.nome, nota: juiz ? 'aparelho principal' : 'juiz, aparelho principal' });
+  const gente = pessoas.filter((p) => p.time === time).map((p) => ({ nome: p.nome, nota: juiz?.n === p.n ? 'fiscaliza' : '' }));
+  if (principal?.time === time) gente.push({ nome: principal.nome, nota: juiz ? 'aparelho principal' : comSala ? 'fiscaliza, aparelho principal' : '' });
   const dentro = new Set([...pessoas, principal].map((p) => p?.nome));
-  for (const l of lista) if (l.time === time && !dentro.has(l.nome)) gente.push({ nome: l.nome, nota: comSala ? 'sem celular na sala' : '' });
+  for (const l of lista) if (l.time === time && !dentro.has(l.nome)) gente.push({ nome: l.nome, nota: comSala ? 'sem aparelho na sala' : '' });
   return gente;
 }
 export function listaDoTime(dados, time) {

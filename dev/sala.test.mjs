@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { criarServidor } from '../servidor.js';
 import { qr } from '../qr.js';
 
-const CHAVE = 'CHAVEDETESTE1234', servidor = criarServidor();
+const CHAVE = 'CHAVEDETESTE1234', servidor = criarServidor(undefined, 100);
 await new Promise((ok) => servidor.listen(0, '127.0.0.1', ok));
 const base = `http://127.0.0.1:${servidor.address().port}`;
 test.after(() => { servidor.close(); servidor.closeAllConnections(); });
@@ -44,17 +44,16 @@ async function participar(codigo, id, nome, time, juiz) {
 test('juiz marca, passa o posto a um colega e o placar chega a todos', { timeout: 5000 }, async () => {
   assert.equal((await publicar('AB23', { fase: 'jogo', pontos: [0, 0] })).status, 200);
   const ana = await participar('AB23', 'ana', 'Ana', 1), bia = await participar('AB23', 'bia', 'Bia', 1), caio = await participar('AB23', 'caio', 'Caio', 0);
-  assert.equal(await pedir('AB23', 'juiz', { id: 'ana' }), 204);
+  assert.equal(await pedir('AB23', 'juiz', { id: 'ana', para: num('ana') }), 204);
   assert.equal(await pedir('AB23', 'comando', { id: 'ana', tipo: 'naopode', numero: 7 }), 409); // aparelho principal ainda fora
   const host = await ouvir('AB23', `chave=${CHAVE}`);
-  assert.deepEqual((await host.ate((m) => m.total === 3)).juizes, [null, { n: num('ana'), nome: 'Ana', presente: true }]);
+  assert.deepEqual((await host.ate((m) => m.total === 3)).juizes, [{ n: num('caio'), nome: 'Caio', presente: true }, { n: num('ana'), nome: 'Ana', presente: true }]);
   assert.equal(await pedir('AB23', 'comando', { id: 'ana', tipo: 'naopode', numero: 7 }), 204);
   assert.deepEqual(await host.ate((m) => m.tipo === 'naopode'), { tipo: 'naopode', time: 1, numero: 7, n: num('ana') });
   await publicar('AB23', { fase: 'jogo', pontos: [0, 1] });
   for (const c of [ana, bia, caio]) await c.ate((m) => m.pontos[1] === 1);
 
-  assert.equal(await pedir('AB23', 'juiz', { id: 'bia' }), 403); // só a juíza passa o posto
-  assert.equal(await pedir('AB23', 'juiz', { id: 'bia', para: num('bia') }), 403);
+  assert.equal(await pedir('AB23', 'juiz', { id: 'bia', para: num('bia') }), 403); // durante a rodada, só quem fiscaliza passa o posto
   assert.equal(await pedir('AB23', 'juiz', { id: 'ana', para: num('caio') }), 404); // Caio é do outro time
   assert.equal(await pedir('AB23', 'juiz', { id: 'ana', para: num('bia') }), 204);
   const m = await caio.ate((x) => x.juizes[1]?.nome === 'Bia');
@@ -63,11 +62,11 @@ test('juiz marca, passa o posto a um colega e o placar chega a todos', { timeout
   assert.equal(await pedir('AB23', 'comando', { id: 'ana', tipo: 'naopode', numero: 8 }), 403);
   assert.equal(await pedir('AB23', 'comando', { id: 'bia', tipo: 'naopode', numero: 8 }), 204);
 
-  await bia.fechar(); // juíza caiu: o posto espera por ela, mas o time pode assumir
+  await bia.fechar(); // quem fiscalizava caiu: espera um pouco e o posto passa sozinho
   await ana.ate((x) => x.juizes[1]?.nome === 'Bia' && !x.juizes[1].presente);
-  assert.equal(await pedir('AB23', 'juiz', { id: 'caio' }), 204);
-  assert.equal(await pedir('AB23', 'juiz', { id: 'ana' }), 204);
-  await host.ate((x) => x.juizes?.[1]?.nome === 'Ana' && x.juizes[0]?.nome === 'Caio');
+  await host.ate((x) => x.juizes?.[1]?.nome === 'Ana');
+  const volta = await participar('AB23', 'bia', 'Bia', 1, true); // voltou: retoma, porque Ana só cobria
+  await volta.ate((x) => x.juizes[1]?.nome === 'Bia');
 
   const apagar = (chave) => fetch(`${base}/sala/AB23`, { method: 'DELETE', headers: { 'x-chave': chave } });
   assert.equal((await apagar('OUTRACHAVE123456')).status, 403);
@@ -116,22 +115,22 @@ test('a carta e os botões vão para o dicador da vez, e só ele comanda a rodad
   const ana = await participar('NP23', 'ana', 'Ana', 1), bia = await participar('NP23', 'bia', 'Bia', 1), caio = await participar('NP23', 'caio', 'Caio', 0);
   const host = await ouvir('NP23', `chave=${CHAVE}`);
   assert.deepEqual((await host.ate((m) => m.pessoas?.length === 3)).pessoas.map((p) => p.nome), ['Ana', 'Bia', 'Caio']);
-  const conferir = async (vez, quemVe) => {
-    for (const [nome, c] of Object.entries({ ana, bia, caio })) assert.deepEqual((await c.ate((m) => m.vez === vez)).carta, nome === quemVe ? carta : undefined, `${nome}, vez ${vez}`);
+  const conferir = async (vez, ...quemVe) => {
+    for (const [nome, c] of Object.entries({ ana, bia, caio })) assert.deepEqual((await c.ate((m) => m.vez === vez)).carta, quemVe.includes(nome) ? carta : undefined, `${nome}, vez ${vez}`);
   };
-  await conferir(1, null); // antes de começar ninguém vê
+  await conferir(1); // antes de começar ninguém vê
   assert.equal(await pedir('NP23', 'comando', { id: 'ana', tipo: 'comecar', numero: 1 }), 403);
   assert.equal(await pedir('NP23', 'comando', { id: 'ana', tipo: 'dicador', numero: 1, para: 'x' }), 400);
   assert.equal(await pedir('NP23', 'comando', { id: 'ana', tipo: 'dicador', numero: 1, para: num('ana') }), 204);
   assert.equal((await host.ate((m) => m.tipo === 'dicador')).para, num('ana'));
   assert.equal(await pedir('NP23', 'comando', { id: 'bia', tipo: 'comecar', numero: 1 }), 204);
   await publicar('NP23', { fase: 'jogo', time: 1, vez: 2, carta, dicador: num('bia') });
-  await conferir(2, 'bia');
+  await conferir(2, 'bia', 'caio'); // Caio foi o primeiro do outro time: fiscaliza
   assert.equal(await pedir('NP23', 'comando', { id: 'bia', tipo: 'acertou', numero: 1 }), 204);
   assert.deepEqual(await host.ate((m) => m.tipo === 'acertou'), { tipo: 'acertou', time: 1, numero: 1, n: num('bia') });
   for (const id of ['ana', 'caio']) assert.equal(await pedir('NP23', 'comando', { id, tipo: 'acertou', numero: 1 }), 403);
   await publicar('NP23', { fase: 'jogo', time: 0, vez: 3, carta, dicador: num('bia') }); // vez do outro time: a dicadora anterior não vê
-  await conferir(3, null);
+  await conferir(3, 'ana');
 });
 
 test('juiz devolve o posto a quem joga no aparelho principal do mesmo time', { timeout: 5000 }, async () => {
@@ -140,10 +139,28 @@ test('juiz devolve o posto a quem joga no aparelho principal do mesmo time', { t
   const ana = await participar('QR23', 'ana', 'Ana', 1, true), bia = await participar('QR23', 'bia', 'Bia', 1);
   await participar('QR23', 'caio', 'Caio', 0, true);
   assert.deepEqual((await bia.ate((m) => m.juizes[1])).principal, principal);
-  assert.equal(await pedir('QR23', 'juiz', { id: 'bia', para: null }), 403); // só quem tem o posto devolve
   assert.equal(await pedir('QR23', 'juiz', { id: 'caio', para: null }), 404); // Edu é do outro time
   assert.equal(await pedir('QR23', 'juiz', { id: 'ana', para: null }), 204);
   assert.equal((await ana.ate((m) => m.juizes[1] === null)).juizes[0].nome, 'Caio');
+});
+
+test('o posto começa com quem entra primeiro, e antes da rodada o time ou o aparelho principal trocam', { timeout: 5000 }, async () => {
+  await publicar('TV23', { fase: 'passar', time: 0, principal: { nome: 'Edu', time: 0 } });
+  const ana = await participar('TV23', 'ana', 'Ana', 1);
+  await participar('TV23', 'bia', 'Bia', 1);
+  await participar('TV23', 'caio', 'Caio', 0);
+  assert.deepEqual((await ana.ate((m) => m.pessoas.length === 3)).juizes.map((j) => j?.nome), [undefined, 'Ana']); // no time do Edu, é ele
+  const principal = (time, para, chave = CHAVE) => fetch(`${base}/sala/TV23/juiz`, { method: 'POST', headers: { 'x-chave': chave }, body: JSON.stringify({ time, para }) }).then((r) => r.status);
+  assert.equal(await pedir('TV23', 'juiz', { id: 'caio', para: num('bia') }), 404); // Bia é do outro time
+  assert.equal(await pedir('TV23', 'juiz', { id: 'bia', para: num('bia') }), 204);
+  await ana.ate((m) => m.juizes[1]?.nome === 'Bia');
+  assert.equal(await principal(1, num('ana'), 'OUTRACHAVE123456'), 403);
+  assert.equal(await principal(1, null), 404);
+  assert.equal(await principal(1, num('ana')), 204);
+  assert.equal(await principal(0, num('caio')), 204);
+  await ana.ate((m) => m.juizes[1]?.nome === 'Ana' && m.juizes[0]?.nome === 'Caio');
+  assert.equal(await principal(0, null), 204);
+  await ana.ate((m) => m.juizes[0] === null);
 });
 
 test('histórico chega aos times e só o juiz pede troca de resultado', { timeout: 5000 }, async () => {
@@ -174,14 +191,14 @@ test('sorteio ao entrar equilibra os times, e só o aparelho principal sorteia d
   await ultimo.fechar(); // a tela apagou: volta para o mesmo time
   const eva = await participar('VW23', 'eva', 'eva', 'sorteio');
   assert.deepEqual(times(await eva.ate((m) => m.pessoas?.length === 5)), antes);
-  assert.equal(await pedir('VW23', 'juiz', { id: 'ana' }), 204);
+  assert.equal(await pedir('VW23', 'juiz', { id: 'ana', para: num('ana') }), 204);
   const mudar = (chave, corpo) => fetch(`${base}/sala/VW23/times`, { method: 'POST', headers: { 'x-chave': chave }, body: JSON.stringify(corpo) }).then((r) => r.status);
   const troca = { times: [[num('ana'), 1 - antes[0]], [num('bia'), 7], 'x'] };
   assert.equal(await mudar('OUTRACHAVE123456', troca), 403);
   assert.equal(await mudar(CHAVE, { times: 'x' }), 400);
   assert.equal(await mudar(CHAVE, troca), 204);
   const m = await eva.ate((x) => x.pessoas?.find((p) => p.n === num('ana')).time !== antes[0]);
-  assert.deepEqual(m.juizes, [null, null]); // mudou de time: perde o posto
+  assert.notEqual(m.juizes[antes[0]]?.nome, 'ana'); // mudou de time: perde o posto
   assert.deepEqual(times(m).slice(1), antes.slice(1));
 });
 
@@ -260,4 +277,28 @@ test('nos 10 segundos finais liga a moldura e vibra uma vez por marca', async ()
   assert.deepEqual(treme, [[250, 100, 250], 90, 90, 90, 90, 90]);
   reta(null, v);
   assert.equal(classes.has('urgente'), false);
+});
+
+test('QR Code só é aceito se for de uma sala', async () => {
+  const { codigoDe } = await import('../leitor.js');
+  assert.equal(codigoDe('https://naopode.onrender.com/entrar.html?sala=B2CD'), 'B2CD');
+  assert.equal(codigoDe('http://192.168.1.6:4173/entrar.html?x=1&sala=b2cd'), 'B2CD');
+  for (const x of ['https://exemplo.com', 'B2CD', '?sala=B2C', '?sala=B2CDE']) assert.equal(codigoDe(x), null, x);
+});
+
+test('jsQR lê o QR Code que o jogo desenha', async () => {
+  globalThis.self = globalThis;
+  await import('../jsqr.js');
+  const link = 'https://naopode.onrender.com/entrar.html?sala=B2CD', m = qr(link), p = 4, lado = (m.length + 8) * p, px = new Uint8ClampedArray(lado * lado * 4).fill(255);
+  for (let y = 0; y < lado; y++) for (let x = 0; x < lado; x++) if (m[Math.floor(y / p) - 4]?.[Math.floor(x / p) - 4]) px.fill(0, (y * lado + x) * 4, (y * lado + x) * 4 + 3);
+  assert.equal(globalThis.jsQR(px, lado, lado).data, link);
+});
+
+test('contagem da espera: some nos 2 primeiros segundos e parte de quando o servidor foi chamado', async () => {
+  globalThis.location ??= { hostname: 'localhost' };
+  const { quantoFalta } = await import('../espera.js');
+  assert.equal(quantoFalta(100_000, 101_000, 90_000), null);
+  assert.equal(quantoFalta(100_000, 110_000, 90_000), 40_000); // chamado ao abrir o jogo, 20 s antes
+  assert.equal(quantoFalta(200_000, 210_000, 90_000), 50_000); // chamado há muito tempo: já dormiu de novo
+  assert.equal(quantoFalta(100_000, 190_000, 90_000), 0);
 });

@@ -1,10 +1,11 @@
-import { TEMAS, TEMPO, METAS, normal, lerCartas, montarBaralho, placar, terminou, nomesDe, dividir, menorTime } from './jogo.js';
-import { sala, configurar, abrir, fechar, publicar, mandarTimes } from './sala.js';
-import { SERVIDOR } from './endereco.js';
+import { TEMAS, TEMPO, METAS, normal, lerCartas, montarBaralho, placar, terminou, nomesDe, dividir, menorTime, proximo } from './jogo.js';
+import { sala, configurar, abrir, fechar, publicar, mandarTimes, mandarFiscal } from './sala.js';
 import { qr } from './qr.js';
 import { pintarCarta, ajustar, icone, el, RES, nomeRes, pintarResultado, linhaCarta, titulo } from './carta.js';
 import { reta, FINAL } from './alerta.js';
-import { abrirJanela, abrirTime, listaDoTime } from './janelas.js';
+import { abrirJanela, abrirTime, integrantes, listaDoTime } from './janelas.js';
+import { pintarTimes, pintarPapeis, escolherPessoa } from './papeis.js';
+import { acordar, pintarEspera } from './espera.js';
 
 const $ = (id) => document.getElementById(id);
 const calmo = matchMedia('(prefers-reduced-motion: reduce)');
@@ -14,10 +15,10 @@ const guardado = {
   ler(chave, padrao) { try { return JSON.parse(localStorage.getItem(chave)) ?? padrao; } catch { return padrao; } },
   gravar(chave, valor) { try { localStorage.setItem(chave, JSON.stringify(valor)); } catch { /* sem espaço ou aba privada: o jogo segue sem memória */ } },
 };
-const config = { times: ['Time Azul', 'Time Amarelo'], tempo: 60, meta: 20, temas: ['geral'], formacao: 'livre', lista: [], pular: false, permissao: true, som: true, ...guardado.ler('np-config', {}) };
+const config = { times: ['Time Azul', 'Time Amarelo'], tempo: 60, meta: 20, temas: ['geral'], formacao: 'livre', lista: [], pular: false, permissao: true, rodizio: true, som: true, ...guardado.ler('np-config', {}) };
 const vistas = new Set(guardado.ler('np-vistas', []));
 let eu = null; // { nome, time } de quem joga com este aparelho; null = só controla o jogo
-let partida = guardado.ler('np-partida', null); // { times, tempo, meta, temas, pular, permissao, dicas, rodadas, passando, andamento }
+let partida = guardado.ler('np-partida', null); // { times, tempo, meta, temas, pular, permissao, rodizio, dicas, ultima, rodadas, passando, andamento }
 
 // ---------- Cartas ----------
 const cartas = {};
@@ -81,18 +82,18 @@ let naTela = { times: config.times, pontos: [0, 0] }; // último placar mostrado
 function pintarPlacar() {
   const pontos = placar(partida.rodadas);
   if (rodada) placar([rodada]).forEach((n, i) => { pontos[i] += n; });
-  for (const alvo of document.querySelectorAll('[data-placar]')) {
-    alvo.replaceChildren(...partida.times.map((nome, i) => {
-      const b = el('button', { type: 'button', className: i ? 'amarelo' : 'azul', onclick: () => abrirTime(dadosTimes(), i) }, el('span', { textContent: nome }), el('b', { textContent: pontos[i] }));
-      b.setAttribute('aria-label', `${nome}: ${pontos[i]}. Ver integrantes`);
-      return b;
-    }));
-  }
+  const jogando = rodada?.time ?? (partida.passando ? daVez() : undefined);
+  for (const alvo of document.querySelectorAll('[data-placar]')) pintarTimes(alvo, { times: partida.times, pontos, jogando }, (i) => abrirTime(dadosTimes(), i));
   naTela = { times: partida.times, pontos };
   return pontos;
 }
+// Um botão só para retomar: a partida, se houver; senão, a sala aberta.
+function pintarInicio() {
+  $('continuar').hidden = !partida && !sala.codigo;
+  $('continuar').textContent = partida ? `Continuar partida${sala.codigo ? ` na sala ${sala.codigo}` : ''}` : `Voltar para a sala ${sala.codigo}`;
+}
 function inicio() {
-  $('continuar').hidden = !partida;
+  pintarInicio();
   mostrar('inicio');
 }
 function menu() {
@@ -106,11 +107,16 @@ addEventListener('popstate', () => {
     const janela = [...document.querySelectorAll('dialog[open]')].at(-1);
     if (janela) janela.close(janela.id === 'pausa' ? 'menu' : '');
     else if (rodada) pausar();
-    else if (document.body.dataset.tela !== 'inicio') inicio();
+    else voltar();
   }
   voltando = false;
   if (document.body.dataset.tela !== 'inicio' && !history.state?.np) history.pushState({ np: true }, '');
 });
+// Na montagem da partida, voltar desfaz um passo; das outras telas, leva ao menu.
+function voltar() {
+  const tela = document.body.dataset.tela;
+  if (tela === 'turma') abrirConfig(); else if (tela === 'config') mostrar('modo'); else if (tela !== 'inicio') inicio();
+}
 function confirmar(texto, detalhe, sim, nao, acao) {
   $('confirmar-titulo').textContent = texto;
   $('confirmar-texto').textContent = detalhe;
@@ -127,15 +133,18 @@ function pintarConfig() {
   $('tempo').textContent = `${config.tempo} s`;
   $('tempo-menos').disabled = config.tempo <= TEMPO.min;
   $('tempo-mais').disabled = config.tempo >= TEMPO.max;
-  $('permissao').parentElement.hidden = !config.pular;
+  $('permissao').parentElement.hidden = !config.pular || !sala.codigo;
+  $('rodizio-campo').hidden = !sala.codigo; // com um aparelho só, o jogo não sabe quem é quem
+  $('mais-resumo').textContent = [`${config.tempo} segundos`, config.meta ? `${config.meta} pontos` : 'sem limite de pontos', config.pular ? 'pode pular' : 'sem pular'].join(' · ');
+  pintarBotaoFormacao();
   $('comecar').setAttribute('aria-disabled', !config.temas.length);
-  $('comecar').textContent = config.temas.length ? 'Começar partida' : 'Escolha pelo menos um tema';
+  $('comecar').textContent = config.temas.length ? (sala.codigo ? 'Continuar' : 'Começar partida') : 'Escolha pelo menos um tema';
   guardado.gravar('np-config', config);
 }
 function abrirConfig() {
   $('time0').value = config.times[0];
   $('time1').value = config.times[1];
-  for (const c of ['pular-sim', 'permissao', 'som']) $(c).checked = config[c === 'pular-sim' ? 'pular' : c];
+  for (const c of ['pular-sim', 'permissao', 'rodizio', 'som']) $(c).checked = config[c === 'pular-sim' ? 'pular' : c];
   temasConfig.marcar(config.temas);
   document.querySelector(`[name=meta][value="${config.meta}"]`).checked = true;
   pintarConfig();
@@ -174,15 +183,38 @@ $('tempo-menos').onclick = () => mudarTempo(-TEMPO.passo);
 $('tempo-mais').onclick = () => mudarTempo(TEMPO.passo);
 $('pular-sim').onchange = (e) => { config.pular = e.target.checked; pintarConfig(); };
 $('permissao').onchange = (e) => { config.permissao = e.target.checked; pintarConfig(); };
+$('rodizio').onchange = (e) => { config.rodizio = e.target.checked; pintarConfig(); };
 $('som').onchange = (e) => { config.som = e.target.checked; pintarConfig(); };
 [0, 1].forEach((i) => {
   $(`time${i}`).oninput = (e) => { config.times[i] = e.target.value.trim() || ['Time Azul', 'Time Amarelo'][i]; pintarConfig(); };
 });
-$('form').onsubmit = (e) => { e.preventDefault(); if (!config.temas.length) return;
+$('form').onsubmit = (e) => {
+  e.preventDefault();
+  if (!config.temas.length) return;
+  if (!sala.codigo) return iniciar();
+  if (perguntei) mostrarTurma(); else perguntarEu(); // a janela leva para "Chame a turma" ao fechar
+};
+function iniciar() {
   if (!partida?.rodadas.length && !partida?.andamento) return novaPartida();
   const [a, b] = placar(partida.rodadas);
   confirmar('Apagar a partida em andamento?', `${partida.times[0]} ${a}, ${partida.times[1]} ${b}. Começar outra apaga esse placar.`, 'Apagar e começar', 'Voltar', novaPartida);
+}
+
+// ---------- Como vocês vão jogar? ----------
+$('jogar').onclick = () => mostrar('modo');
+$('modo-sala').onclick = () => { if (!sala.codigo) abrir(); abrirConfig(); }; // a sala abre por trás enquanto a pessoa escolhe
+$('modo-um').onclick = () => {
+  if (!sala.codigo) return abrirConfig();
+  pedirParaFechar(() => abrirConfig());
 };
+// O miolo (QR Code, código e quem entrou) é o mesmo na montagem da partida e na janela aberta durante o jogo.
+function mostrarTurma() {
+  $('turma-corpo').append($('sala-miolo'));
+  pintarSala();
+  mostrar('turma');
+}
+$('turma-voltar').onclick = voltar;
+$('turma-comecar').onclick = iniciar;
 
 // ---------- Ajustes durante a partida ----------
 const temasPartida = listaTemas($('ajustes-temas'), pintarAjustes);
@@ -190,12 +222,14 @@ function pintarAjustes() {
   const falta = !temasPartida.ids().length;
   $('ajustes-salvar').disabled = falta;
   $('ajustes-salvar').textContent = falta ? 'Escolha pelo menos um tema' : 'Salvar';
-  $('ajustes-permissao').parentElement.hidden = !$('ajustes-pular').checked;
+  $('ajustes-permissao').parentElement.hidden = !$('ajustes-pular').checked || !sala.codigo;
+  $('ajustes-rodizio').parentElement.hidden = !sala.codigo;
 }
 function abrirAjustes() {
   temasPartida.marcar(partida.temas);
   $('ajustes-pular').checked = partida.pular;
   $('ajustes-permissao').checked = partida.permissao;
+  $('ajustes-rodizio').checked = partida.rodizio !== false; // partida salva antes desta opção
   pintarAjustes();
   $('ajustes').returnValue = '';
   abrirJanela($('ajustes'));
@@ -204,7 +238,7 @@ function salvarAjustes() {
   const temas = temasPartida.ids();
   if (!temas.length) return;
   if (temas.join() !== partida.temas.join()) baralho = []; // a próxima carta já sai dos temas novos
-  const novo = { temas, pular: $('ajustes-pular').checked, permissao: $('ajustes-permissao').checked };
+  const novo = { temas, pular: $('ajustes-pular').checked, permissao: $('ajustes-permissao').checked, rodizio: $('ajustes-rodizio').checked };
   Object.assign(partida, novo);
   Object.assign(config, novo); // a revanche continua com o que vale agora
   guardado.gravar('np-config', config);
@@ -225,8 +259,8 @@ let pedido = false; // esperando o juiz adversário deixar pular a carta atual
 
 async function novaPartida() {
   try { await carregando; } catch { return; }
-  const { times, tempo, meta, temas, pular, permissao } = config;
-  partida = { times: [...times], tempo, meta, temas: [...temas], pular, permissao, dicas: {}, rodadas: [] };
+  const { times, tempo, meta, temas, pular, permissao, rodizio } = config;
+  partida = { times: [...times], tempo, meta, temas: [...temas], pular, permissao, rodizio, dicas: {}, ultima: [{}, {}], rodadas: [] };
   baralho = [];
   trocas = [];
   salvar();
@@ -236,35 +270,54 @@ const salvar = () => { guardado.gravar('np-partida', partida); guardado.gravar('
 
 const daVez = () => partida.rodadas.length % 2;
 const doTime = (time) => (sala.situacao === 'aberta' ? sala.pessoas.filter((p) => p.time === time) : []);
-// Sem escolha do time, a carta vai para o juiz dele, para quem joga com este aparelho ou para o primeiro que entrou; sem ninguém na sala, fica aqui.
+// null = quem estiver com este aparelho. Sem escolha do time, vai quem deu as dicas há mais tempo.
 function dicadorDe(time) {
   const todos = doTime(time), n = partida.dicas?.[time];
   if (n === null) return null;
-  return todos.find((p) => p.n === n) ?? todos.find((p) => p.n === sala.juizes[time]?.n) ?? (eu?.time === time ? null : todos[0] ?? null);
+  const vez = proximo([...(eu?.time === time ? ['aqui'] : []), ...todos.map((p) => p.n)], partida.ultima?.[time]);
+  return todos.find((p) => p.n === n) ?? todos.find((p) => p.n === vez) ?? null;
+}
+// Guarda a sugestão mostrada: alguém entrando na sala não muda quem já está pronto para começar.
+function fixarDicador(time) {
+  partida.dicas ??= {};
+  if (partida.dicas[time] !== undefined) return;
+  const d = dicadorDe(time);
+  if (d) partida.dicas[time] = d.n; else if (eu?.time === time) partida.dicas[time] = null;
 }
 function escolherDicador(time, n) {
   (partida.dicas ??= {})[time] = n;
   salvar(); pintarPassar(); publicar();
 }
-let opcoes = '';
-function pintarPassar() {
-  const time = daVez(), d = dicadorDe(time), todos = doTime(time), chave = JSON.stringify([todos, eu, time]);
-  titulo($('passar-titulo'), `${partida.times[time]}, é a sua vez`);
-  const fiscal = juizAdversario(time) ? '' : !eu ? ` Este aparelho fiscaliza: deixe com alguém do ${partida.times[1 - time]}.`
-    : eu.time === time ? ` Falta um juiz na sala: ${partida.times[1 - time]}.` : ` ${eu.nome}, você fiscaliza por aqui.`;
-  $('passar-texto').textContent = d ? `A carta vai para o celular de ${d.nome}, que começa a rodada por lá.${fiscal}`
-    : `${eu?.time === time ? `${eu.nome}, você dá as dicas.` : 'Entregue o aparelho para quem vai dar as dicas.'} São ${partida.tempo} segundos.`;
-  $('pronto').hidden = !!d;
-  $('escolha').hidden = !todos.length;
-  if (chave !== opcoes) { // não redesenha com a lista aberta
-    opcoes = chave;
-    $('dicador').replaceChildren(...todos.map((p) => new Option(p.nome, p.n)), new Option(eu?.time === time ? `${eu.nome} (este aparelho)` : 'Este aparelho', ''));
-  }
-  $('dicador').value = d?.n ?? '';
+const fiscalDe = (time) => (juizAdversario(1 - time) ? sala.juizes[time] : eu?.time === time ? { n: null, nome: eu.nome } : null);
+function trocarDicas() {
+  const time = daVez(), d = dicadorDe(time), gente = doTime(time).filter((p) => p.n !== d?.n);
+  if (d) gente.push({ n: null, nome: eu?.time === time ? `${eu.nome} (este aparelho)` : 'Quem estiver com este aparelho' });
+  escolherPessoa({ titulo: 'Trocar quem dá as dicas', nomeTime: partida.times[time], time, gente }, (p) => { if (document.body.dataset.tela === 'passar') escolherDicador(time, p.n); });
 }
-$('dicador').onchange = (e) => escolherDicador(daVez(), e.target.value ? Number(e.target.value) : null);
+// Quem fiscaliza é sempre do time adversário ao que está jogando.
+function trocarFiscal() {
+  const time = 1 - daVez(), f = fiscalDe(time), gente = doTime(time).filter((p) => p.n !== f?.n);
+  if (eu?.time === time && f?.n) gente.push({ n: null, nome: `${eu.nome} (este aparelho)` });
+  escolherPessoa({ titulo: 'Trocar quem fiscaliza', nomeTime: partida.times[time], time, gente }, async (p) => {
+    if (!await mandarFiscal(time, p.n)) $('passar-texto').textContent = `Não deu para passar para ${p.nome}. Tente de novo.`;
+  });
+}
+function pintarPassar() {
+  const time = daVez(), rival = 1 - time, d = dicadorDe(time), quem = d ?? (eu?.time === time ? eu : null), fiscal = fiscalDe(rival), emSala = sala.situacao === 'aberta' && !!(eu || sala.pessoas.length);
+  $('passar-rodada').textContent = `Rodada ${partida.rodadas.length + 1}`;
+  titulo($('passar-titulo'), partida.times[time]);
+  $('passar-quem').textContent = quem ? `${quem.nome} vai dar as dicas` : 'vai dar as dicas';
+  $('passar-papeis').hidden = !emSala;
+  if (emSala) pintarPapeis($('passar-papeis'), { nome: quem?.nome, time: partida.times[time], trocar: doTime(time).length && trocarDicas },
+    { nome: fiscal?.nome, time: partida.times[rival], trocar: doTime(rival).length && trocarFiscal });
+  const falta = fiscal?.n ? '' : !eu ? ` Este aparelho fiscaliza: deixe com alguém do ${partida.times[rival]}.` : eu.time === time ? ` Falta alguém do ${partida.times[rival]} na sala para fiscalizar.` : ` ${eu.nome}, você fiscaliza por aqui.`;
+  $('passar-texto').textContent = d ? `${d.nome} começa a rodada no próprio aparelho.${falta}`
+    : `${quem ? 'A carta aparece neste aparelho.' : 'Entregue o aparelho para quem vai dar as dicas.'} São ${partida.tempo} segundos.`;
+  $('pronto').parentElement.hidden = !!d;
+}
 function passar() {
   partida.passando = true;
+  fixarDicador(daVez());
   salvar();
   pintarPlacar();
   pintarPassar();
@@ -375,7 +428,13 @@ function pintarControles() {
   if ($('deixar').hidden === pede) trocaPedido = performance.now();
   $('carta').hidden = soPlacar;
   $('longe').hidden = !soPlacar;
-  $('longe').firstElementChild.textContent = longe ? `${dicador.nome} dá as dicas no próprio celular` : '';
+  $('quem').hidden = !fiscalAqui;
+  if (longe) {
+    const time = partida.times[rodada.time];
+    $('quem').textContent = `${dicador.nome} está dando as dicas agora · ${time}`;
+    $('longe').firstElementChild.textContent = `${dicador.nome} está dando as dicas agora`;
+    $('longe').lastElementChild.textContent = `${time}. A carta aparece no aparelho de ${dicador.nome}, não neste.`;
+  }
   $('acertou').hidden = longe;
   $('naopode').hidden = soPlacar;
   $('pular').hidden = longe || !partida.pular;
@@ -443,6 +502,9 @@ function acabou() {
   manterAcesa(!!sala.codigo);
   // A carta que ficou na mão entra como pulada; o resumo deixa corrigir se acertaram no último segundo.
   rodada.cartas.push({ ...atual, res: 'pulou', juiz: false });
+  const { time } = rodada;
+  (partida.ultima ??= [{}, {}])[time][dicador?.n ?? 'aqui'] = partida.rodadas.length;
+  if (partida.rodizio !== false) delete partida.dicas?.[time]; // a próxima vez do time sugere outra pessoa
   partida.rodadas.push(rodada);
   delete partida.andamento;
   trocas = [];
@@ -539,11 +601,12 @@ function estado() {
   const tela = document.body.dataset.tela, r = ultimaRodada();
   const fase = rodada ? ($('pausa').open ? 'pausa' : 'jogo') : ['passar', 'resumo', 'fim'].includes(tela) ? tela : 'espera';
   const parada = fase !== 'espera' ? naTela
-    : partida && tela !== 'config' ? { times: partida.times, pontos: placar(partida.rodadas) } : { times: config.times, pontos: [0, 0] };
+    : partida && !['config', 'turma'].includes(tela) ? { times: partida.times, pontos: placar(partida.rodadas) } : { times: config.times, pontos: [0, 0] };
   const ultima = ['passar', 'resumo'].includes(fase) ? partida.rodadas.at(-1) : null;
   const historico = ultima ? { time: ultima.time, cartas: ultima.cartas.map(({ resposta, proibidas, res }) => ({ resposta, proibidas, res })) } : undefined;
   const quem = fase === 'passar' ? dicadorDe(daVez()) : dicador;
-  return { fase, ...parada, historico, trocas: fase === 'resumo' ? trocas.map(({ carta, res, time }) => ({ carta, res, time })) : [], dicador: quem?.n, podePular: !!partida?.pular, volta: !!rodada?.cartas.length, carta: fase === 'jogo' ? { resposta: atual.resposta, proibidas: atual.proibidas } : undefined, time: r ? r.time : (partida?.rodadas.length ?? 0) % 2, principal: eu ?? undefined, formacao: modo(), lista: modo() === 'nomes' ? config.lista : undefined, numero, pedido: fase === 'jogo' && pedido, duracao: (partida?.tempo ?? 0) * 1000, desfazer: !!rodada && marcadaPeloJuiz(rodada) >= 0,
+  const n = partida?.rodadas.length;
+  return { fase, ...parada, rodada: fase === 'resumo' ? n : ['passar', 'jogo', 'pausa'].includes(fase) ? n + 1 : undefined, historico, trocas: fase === 'resumo' ? trocas.map(({ carta, res, time }) => ({ carta, res, time })) : [], dicador: quem?.n, podePular: !!partida?.pular, volta: !!rodada?.cartas.length, carta: fase === 'jogo' ? { resposta: atual.resposta, proibidas: atual.proibidas } : undefined, time: r ? r.time : (partida?.rodadas.length ?? 0) % 2, principal: eu ?? undefined, formacao: modo(), lista: modo() === 'nomes' ? config.lista : undefined, numero, pedido: fase === 'jogo' && pedido, duracao: (partida?.tempo ?? 0) * 1000, desfazer: !!rodada && marcadaPeloJuiz(rodada) >= 0,
     restante: Math.round(fase === 'jogo' ? restante - (performance.now() - marca) : restante ?? 0) };
 }
 let apagarAviso;
@@ -562,7 +625,7 @@ function comandoDicador(tipo, carta) {
 }
 function negarPulo() {
   pedir(false);
-  avisar('O juiz não deixou pular.');
+  avisar('Quem fiscaliza não deixou pular.');
   publicar();
 }
 function comando(m) {
@@ -592,25 +655,24 @@ function comando(m) {
   avisar(`${partida.times[time]} desfez o “Não pode”.`);
 }
 function pintarSala() {
-  const { codigo, link, situacao, juizes, total } = sala;
+  const { codigo, link, situacao, total } = sala;
   // O juiz adversário passou o posto para cá ou caiu: quem joga com este aparelho no time dele assume na hora.
   if (rodada && dicador && !fiscalAqui && eu?.time === 1 - rodada.time && !juizAdversario()) {
     fiscalAqui = true;
     pintarControles();
     pintarCarta($('carta'), atual);
   }
-  if (rodada && pedido && !fiscalAqui && !juizAdversario()) { pedir(false); avisar('O juiz saiu da sala. Toque em Pular de novo.'); publicar(); }
+  if (rodada && pedido && !fiscalAqui && !juizAdversario()) { pedir(false); avisar('Quem fiscaliza saiu da sala. Toque em Pular de novo.'); publicar(); }
   if (rodada) pintarControles();
   if (document.body.dataset.tela === 'passar') { pintarPassar(); publicar(); }
   if ($('formacao').open) pintarFormacao($('formacao-texto').textContent); // alguém entrou ou saiu
-  for (const b of document.querySelectorAll('[data-sala]')) b.textContent = codigo ? `Sala ${codigo}` : 'Abrir sala';
-  if (codigo) guardado.gravar('np-sala', { codigo, chave: sala.chave, eu }); else guardado.gravar('np-sala', null);
+  for (const b of document.querySelectorAll('[data-sala]')) b.textContent = codigo ? `Sala ${codigo}` : 'Usar mais aparelhos';
+  if (codigo) guardado.gravar('np-sala', { codigo, chave: sala.chave, eu, perguntei }); else guardado.gravar('np-sala', null);
   const aberta = situacao === 'aberta', { times } = estado();
+  if (document.body.dataset.tela === 'inicio') pintarInicio();
+  pintarBotaoFormacao();
   $('eu-mudar').textContent = eu ? `Você: ${eu.nome}, ${times[eu.time]}. Trocar` : 'Jogar com este aparelho';
-  $('sala-titulo').textContent = aberta ? 'Entre com o outro celular' : situacao === 'abrindo' ? 'Abrindo a sala…' : 'Sala sem conexão';
-  $('sala-texto').textContent = aberta ? 'Aponte a câmera para o QR Code ou toque em “Entrar em uma sala” e digite o código.'
-    : situacao === 'abrindo' ? 'Pode levar até um minuto se o servidor estiver dormindo.'
-      : 'Não consegui falar com o servidor da sala. Continuo tentando. O jogo neste aparelho funciona normalmente.';
+  pintarAbertura();
   $('sala-convite').hidden = !aberta;
   if (!aberta) return;
   $('sala-codigo').textContent = codigo;
@@ -620,15 +682,33 @@ function pintarSala() {
     $('sala-qr').setAttribute('viewBox', `-4 -4 ${m.length + 8} ${m.length + 8}`);
     $('sala-qr').firstElementChild.setAttribute('d', m.flatMap((l, y) => l.map((preto, x) => (preto ? `M${x} ${y}h1v1h-1z` : ''))).join(''));
   }
-  $('sala-lideres').replaceChildren(...times.map((nome, i) => el('li', {}, el('button', { type: 'button', className: i ? 'amarelo' : 'azul', onclick: () => abrirTime(dadosTimes(), i) },
-    el('span', { textContent: nome }), el('b', { textContent: !juizes[i]?.presente && eu?.time === i ? `Juiz: ${eu.nome}` : !juizes[i] ? 'Falta o juiz' : juizes[i].presente ? `Juiz: ${juizes[i].nome}` : `${juizes[i].nome} saiu` })))));
-  $('sala-vendo').textContent = total ? `${total} ${total === 1 ? 'celular' : 'celulares'} na sala` : 'Ninguém entrou ainda.';
+  const dados = dadosTimes(), gente = [0, 1].map((i) => integrantes(dados, i).map((p) => p.nome));
+  $('sala-times').replaceChildren(...times.map((nome, i) => el('li', {}, el('button', { type: 'button', className: i ? 'amarelo' : 'azul', onclick: () => abrirTime(dadosTimes(), i) },
+    el('span', { textContent: nome }), el('b', { textContent: gente[i].join(', ') || 'Ninguém ainda' })))));
+  const vazios = times.filter((_, i) => !gente[i].length);
+  $('sala-vendo').textContent = [total ? `${total} ${total === 1 ? 'aparelho entrou' : 'aparelhos entraram'}.` : 'Nenhum outro aparelho entrou ainda.',
+    vazios.length === 1 && `${vazios[0]} ainda está vazio.`, vazios.length === 2 && 'Os dois times estão vazios.', vazios.length && 'Dá para começar assim: quem faltar joga passando este aparelho.'].filter(Boolean).join(' ');
 }
+function pintarAbertura() {
+  const { situacao } = sala;
+  const [cima, texto] = situacao === 'abrindo' ? pintarEspera($('sala-espera'), sala.desde, 'Abrindo a sala…')
+    : situacao === 'aberta' ? ['Chame a turma', 'Apontem a câmera para o QR Code ou toquem em “Entrar em uma sala” e digitem o código.']
+      : ['Sala sem conexão', 'Não consegui falar com a sala. Continuo tentando. O jogo neste aparelho funciona normalmente.'];
+  if (situacao !== 'abrindo') $('sala-espera').hidden = true;
+  for (const t of document.querySelectorAll('[data-sala-titulo]')) if (t.textContent !== cima) t.textContent = cima;
+  if ($('sala-texto').textContent !== texto) $('sala-texto').textContent = texto;
+}
+setInterval(() => { if (sala.situacao === 'abrindo') pintarAbertura(); }, 250);
 configurar({ estado, comando, mudou: pintarSala });
 for (const b of document.querySelectorAll('[data-sala]')) b.onclick = () => {
   if (!sala.codigo) { abrir(); return perguntarEu(); }
-  pintarSala(); abrirJanela($('sala'));
+  abrirSala();
 };
+function abrirSala() {
+  $('sala-corpo').append($('sala-miolo'));
+  pintarSala(); abrirJanela($('sala'));
+}
+let perguntei = false; // já respondeu se joga com este aparelho nesta sala
 function perguntarEu() {
   const { times } = estado();
   $('eu-nome').value = eu?.nome ?? config.nome ?? '';
@@ -644,6 +724,7 @@ function perguntarEu() {
 }
 function entrarEu(novo) {
   eu = novo;
+  for (const t of [0, 1]) if (partida?.dicas?.[t] === null) delete partida.dicas[t]; // quem dava as dicas por aqui pode ter mudado de time
   if (eu) { config.nome = eu.nome; guardado.gravar('np-config', config); }
   $('eu').close();
   publicar();
@@ -660,29 +741,40 @@ for (const b of document.querySelectorAll('[data-eu]')) b.onclick = () => {
   if (nome) entrarEu({ nome, time: Number(b.dataset.eu) });
 };
 $('eu-mudar').onclick = perguntarEu;
-$('eu').onclose = () => { pintarSala(); if (sala.codigo && !rodada && !$('sala').open) abrirJanela($('sala')); };
-const fecharSala = () => { eu = null; fechar(); };
-$('sala').onclose = () => {
-  const quer = $('sala').returnValue;
-  $('sala').returnValue = '';
-  if (quer !== 'fechar') return;
-  if (!sala.total) return fecharSala();
-  confirmar('Fechar a sala?', `${sala.total === 1 ? 'O celular conectado sai' : `Os ${sala.total} celulares conectados saem`} e o código ${sala.codigo} deixa de valer. A partida continua neste aparelho.`, 'Fechar sala', 'Manter aberta', fecharSala);
+$('eu').onclose = () => {
+  perguntei = true;
+  pintarSala();
+  if (!sala.codigo || rodada) return;
+  if (document.body.dataset.tela === 'config') mostrarTurma();
+  else if (document.body.dataset.tela !== 'turma' && !$('sala').open) abrirSala();
 };
+const fecharSala = () => { eu = null; perguntei = false; fechar(); };
+function pedirParaFechar(depois) {
+  const acao = () => { fecharSala(); depois(); };
+  if (!sala.total) return acao();
+  confirmar('Fechar a sala?', `${sala.total === 1 ? 'O aparelho conectado sai' : `Os ${sala.total} aparelhos conectados saem`} e o código ${sala.codigo} deixa de valer.${partida ? ' A partida continua neste aparelho.' : ''}`, 'Fechar sala', 'Manter aberta', acao);
+}
+$('sala-fechar').onclick = () => pedirParaFechar(() => { $('sala').close(); if (document.body.dataset.tela === 'turma') abrirConfig(); });
 $('eu-nome').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } }; // fecha o teclado e mostra os times
 
 // ---------- Formação dos times ----------
 // Sem nomes sorteados ainda, a sala funciona como "cada um escolhe".
-const modo = () => (config.formacao === 'nomes' && !config.lista.length ? 'livre' : config.formacao);
+const modo = () => ((config.formacao === 'nomes' && !config.lista.length) || (config.formacao === 'sorteio' && !sala.codigo) ? 'livre' : config.formacao);
+function pintarBotaoFormacao() {
+  for (const b of document.querySelectorAll('[data-formacao]')) b.textContent = modo() === 'livre' ? 'Sortear times' : modo() === 'nomes' ? 'Sortear de novo ou mudar nomes' : 'Times sorteados na entrada. Mudar';
+}
 const dadosTimes = () => ({ times: estado().times, pessoas: sala.pessoas, principal: eu, juizes: sala.juizes, lista: modo() === 'nomes' ? config.lista : [], comSala: sala.situacao === 'aberta' });
 function pintarFormacao(aviso = '') {
-  const m = config.formacao, na = sala.pessoas.length + !!eu, nomes = nomesDe($('nomes').value).length;
+  const m = config.formacao === 'sorteio' && !sala.codigo ? 'livre' : config.formacao, na = sala.pessoas.length + !!eu, nomes = nomesDe($('nomes').value).length;
   document.querySelector(`[name=formacao][value=${m}]`).checked = true;
   $('por-nomes').hidden = m !== 'nomes';
   $('sortear').hidden = m === 'livre' || (m === 'sorteio' && na < 2);
   $('sortear').disabled = m === 'nomes' && nomes < 2;
   $('sortear').textContent = m === 'sorteio' ? 'Sortear quem já está na sala' : nomes < 2 ? 'Escreva pelo menos dois nomes' : config.lista.length ? 'Sortear de novo' : 'Sortear times';
-  $('formacao-texto').textContent = aviso || (m !== 'nomes' && !sala.codigo ? 'Vale quando vocês abrirem a sala.' : '');
+  $('formacao-texto').textContent = aviso;
+  $('sorteio-opcao').hidden = !sala.codigo;
+  $('livre-dica').textContent = sala.codigo ? 'A pessoa toca no time ao entrar na sala.' : 'Dividam-se como quiserem.';
+  pintarBotaoFormacao();
   const dados = dadosTimes(), tem = m === 'nomes' ? config.lista.length : na;
   $('formacao-times').replaceChildren(...(tem ? dados.times.flatMap((nome, i) => [el('h3', { textContent: nome }), listaDoTime(dados, i)]) : []));
 }
@@ -695,7 +787,7 @@ async function aplicarTimes(timeDe) {
   const ok = !muda.length || await mandarTimes(muda);
   if (ok) sala.pessoas = sala.pessoas.map((p) => ({ ...p, time: timeDe(p) ?? p.time }));
   pintarSala();
-  pintarFormacao(ok ? 'Times sorteados.' : 'Não consegui avisar os outros celulares. Sorteie de novo.');
+  pintarFormacao(ok ? 'Times sorteados.' : 'Não consegui avisar os outros aparelhos. Sorteie de novo.');
 }
 const timeNaLista = (p) => config.lista.find((l) => l.nome === p.nome)?.time;
 $('sortear').onclick = async () => {
@@ -727,10 +819,9 @@ for (const b of document.querySelectorAll('[data-formacao]')) b.onclick = () => 
 };
 
 // ---------- Botões e teclado ----------
-$('nova').onclick = abrirConfig;
-$('continuar').onclick = () => (partida.andamento ? retomar() : partida.passando || !partida.rodadas.length ? passar() : resumo());
+$('continuar').onclick = () => (!partida ? (perguntei ? mostrarTurma() : abrirConfig()) : partida.andamento ? retomar() : partida.passando || !partida.rodadas.length ? passar() : resumo());
 for (const b of document.querySelectorAll('[data-menu]')) b.onclick = menu;
-$('config-voltar').onclick = menu;
+$('config-voltar').onclick = voltar;
 $('pronto').onclick = comecarRodada;
 $('acertou').onclick = () => responder('acertou');
 $('naopode').onclick = () => responder('naopode');
@@ -758,10 +849,23 @@ addEventListener('keydown', (e) => {
 });
 
 addEventListener('click', ligarAudio, { capture: true, once: true }); // a rodada pode começar por outro celular, sem toque aqui
+acordar(); // já vai acordando a sala enquanto a pessoa escolhe os temas
 inicio();
 const salaSalva = guardado.ler('np-sala', null);
-if (salaSalva) { eu = salaSalva.eu ?? null; abrir(salaSalva); }
-if (SERVIDOR) fetch(`${SERVIDOR}acordar`, { mode: 'no-cors' }).catch(() => {}); // já vai acordando a sala enquanto a pessoa escolhe os temas
+if (salaSalva) { eu = salaSalva.eu ?? null; perguntei = salaSalva.perguntei ?? true; abrir(salaSalva); }
+
+// ---------- Instalar ----------
+let convite; // o Android e o Chrome entregam um convite; nos outros, só dá para explicar
+const noIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); // o iPad se apresenta como Mac
+$('instalar').hidden = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); convite = e; });
+addEventListener('appinstalled', () => { $('instalar').hidden = true; });
+$('instalar').onclick = () => {
+  if (convite) { convite.prompt(); convite = null; return; } // cada convite só vale uma vez
+  const aparelho = noIOS ? 'ios' : /Android/.test(navigator.userAgent) ? 'android' : 'computador';
+  for (const g of document.querySelectorAll('[data-guia]')) g.hidden = g.dataset.guia !== aparelho;
+  abrirJanela($('guia'));
+};
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   // Versão nova instalada: no menu, recarrega na hora em vez de só na próxima visita.
   if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => {

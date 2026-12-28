@@ -49,3 +49,17 @@ test('sorteio divide todo mundo em times iguais, sem repetir nome', async () => 
   }
   assert.deepEqual([menorTime([2, 1]), menorTime([0, 3]), menorTime([1, 1], () => .9)], [1, 0, 1]);
 });
+
+test('rodízio passa por todo mundo na ordem, e quem chega depois joga uma vez e entra na fila', async () => {
+  const { proximo } = await import('../jogo.js');
+  const ultima = {}, jogou = [];
+  let gente = ['ana', 'bia', 'caio'];
+  for (let i = 0; i < 9; i++) {
+    if (i === 4) gente = [...gente, 'duda'];
+    if (i === 7) gente = gente.filter((g) => g !== 'caio');
+    const n = proximo(gente, ultima);
+    ultima[n] = i; jogou.push(n);
+  }
+  assert.deepEqual(jogou, ['ana', 'bia', 'caio', 'ana', 'duda', 'bia', 'caio', 'ana', 'duda']);
+  assert.equal(proximo([], {}), undefined);
+});

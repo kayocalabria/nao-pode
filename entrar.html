@@ -25,14 +25,27 @@
     <section id="codigo" class="tela" hidden>
       <div class="centro">
         <h1 tabindex="-1">Entrar na sala</h1>
-        <p id="codigo-texto">Digite o código que aparece no aparelho principal.</p>
+        <p id="codigo-texto">Digite o código que aparece no aparelho de quem abriu a sala.</p>
         <form id="form-codigo" action="entrar.html">
           <label class="so-leitor" for="campo">Código da sala</label>
           <input id="campo" name="sala" class="campo-codigo" maxlength="4" minlength="4" pattern="[A-Za-z0-9]{4}" title="Quatro letras ou números" required autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go">
           <button class="placa verde">Entrar</button>
         </form>
+        <button class="placa preta" id="ler-qr" hidden>Ler QR Code</button>
       </div>
-      <div class="acoes"><a class="placa clara" href="./">Ir para o jogo</a></div>
+      <div class="acoes"><a class="placa clara" href="./">Voltar ao início</a></div>
+    </section>
+
+    <section id="espera" class="tela" hidden>
+      <div class="centro">
+        <div class="relogio espera" id="espera-relogio" role="timer" aria-label="Tempo estimado" hidden>
+          <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="51" class="fundo"/><circle cx="60" cy="60" r="51" class="anel" pathLength="1"/></svg>
+          <span></span>
+        </div>
+        <h1 tabindex="-1" id="espera-titulo"></h1>
+        <p id="espera-texto"></p>
+      </div>
+      <div class="acoes"><button class="placa clara" data-sair>Voltar ao início</button></div>
     </section>
 
     <section id="papel" class="tela" hidden>
@@ -57,22 +70,21 @@
       <nav class="atalhos"><button class="mini" data-sair><svg><use href="#i-voltar"/></svg>Sair da sala</button><button class="mini" data-regras>Como jogar</button></nav>
       <div class="centro">
         <div class="cabeca">
-          <h1 tabindex="-1" id="ranking-titulo"></h1>
+          <div class="cabeca-rodada">
+            <p class="sobre" id="ranking-sobre"></p>
+            <h1 tabindex="-1" id="ranking-titulo"></h1>
+            <p id="ranking-quem" aria-live="polite"></p>
+          </div>
           <div class="relogio" data-relogio role="timer" aria-label="Tempo restante">
             <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="51" class="fundo"/><circle cx="60" cy="60" r="51" class="anel" pathLength="1"/></svg>
             <span></span>
           </div>
         </div>
         <button class="placa verde" id="pronto" hidden></button>
-        <ol class="ranking" id="ranking-lista">
-          <li><button type="button" class="azul"><i></i><span></span><b></b></button></li>
-          <li><button type="button" class="amarelo"><i></i><span></span><b></b></button></li>
-        </ol>
-        <p id="ranking-texto" data-vez aria-live="polite"></p>
-        <p id="ranking-dica"></p>
+        <div class="placar vez" id="ranking-placar"></div>
+        <div id="ranking-papeis" class="papeis" hidden></div>
+        <p id="ranking-fiscal"></p>
         <p id="ranking-time"></p>
-        <p id="ranking-juiz"></p>
-        <label class="escolha" id="escolha" hidden><span>Quem dá as dicas</span><select id="dicador"></select></label>
       </div>
       <div id="historico" hidden>
         <h2 id="historico-titulo"></h2>
@@ -80,11 +92,7 @@
         <ul id="historico-lista" class="painel historico"></ul>
       </div>
       <div class="acoes">
-        <button class="placa clara" id="assumir">Ser o juiz</button>
-        <div class="par">
-          <button class="placa clara" data-alterar>Alterar juiz</button>
-          <button class="placa clara" id="trocar">Trocar de time</button>
-        </div>
+        <button class="placa clara" id="trocar">Trocar de time</button>
       </div>
     </section>
 
@@ -114,7 +122,7 @@
 
     <section id="botao" class="tela do-time" hidden>
       <div class="cabeca">
-        <h1 tabindex="-1" data-vez aria-live="polite"></h1>
+        <div><h1 tabindex="-1" id="botao-titulo" aria-live="polite"></h1><p id="botao-time"></p></div>
         <div class="relogio" data-relogio role="timer" aria-label="Tempo restante">
           <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="51" class="fundo"/><circle cx="60" cy="60" r="51" class="anel" pathLength="1"/></svg>
           <span></span>
@@ -133,15 +141,15 @@
       </div>
       <div class="par" id="controles">
         <button class="placa clara" data-desfazer><svg><use href="#i-desfazer"/></svg>Desfazer</button>
-        <button class="placa clara" data-alterar>Alterar juiz</button>
+        <button class="placa clara" data-alterar>Trocar quem fiscaliza</button>
       </div>
     </section>
   </main>
-  <dialog id="juizes" aria-labelledby="juizes-titulo">
-    <h2 id="juizes-titulo" tabindex="-1" autofocus>Alterar juiz</h2>
-    <p id="juizes-texto"></p>
-    <div id="juizes-lista" class="acoes"></div>
-    <form method="dialog"><button class="placa clara">Voltar</button></form>
+  <dialog id="camera" aria-labelledby="camera-titulo">
+    <h2 id="camera-titulo" tabindex="-1" autofocus>Aponte para o QR Code</h2>
+    <video id="camera-video" playsinline muted></video>
+    <p id="camera-texto" role="status"></p>
+    <form method="dialog"><button class="placa preta">Digitar o código</button></form>
   </dialog>
   <dialog id="sair" aria-labelledby="sair-titulo">
     <h2 id="sair-titulo" tabindex="-1" autofocus>Sair da sala?</h2>

@@ -46,21 +46,35 @@
       </div>
       <div class="acoes">
         <button class="placa verde" id="continuar" hidden>Continuar partida</button>
-        <button class="placa preta" id="nova">Nova partida</button>
-        <div class="par">
-          <button class="placa clara" data-sala>Abrir sala</button>
-          <a class="placa clara" href="entrar.html">Entrar em uma sala</a>
+        <button class="placa preta" id="jogar">Jogar</button>
+        <a class="placa clara" href="entrar.html">Entrar em uma sala</a>
+        <div class="menores">
+          <button class="mini" data-regras>Como jogar</button>
+          <button class="mini" id="instalar">Instalar</button>
         </div>
-        <div class="par">
-          <button class="placa clara" data-formacao>Sortear times</button>
-          <button class="placa clara" data-regras>Como jogar</button>
-        </div>
+      </div>
+    </section>
+
+    <section id="modo" class="tela" hidden>
+      <header class="barra">
+        <button class="redondo" data-menu aria-label="Voltar ao início"><svg><use href="#i-voltar"/></svg></button>
+      </header>
+      <h1 tabindex="-1">Como vocês vão jogar?</h1>
+      <div class="acoes modos-jogo">
+        <button class="opcao" id="modo-um">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="15" y="5" width="18" height="33" rx="3"/><path d="M22 33h4M6 38c3 6 9 6 12 5M42 38c-3 6-9 6-12 5"/></svg>
+          <span><b>Só neste aparelho</b>Passem o aparelho para quem vai dar as dicas.</span>
+        </button>
+        <button class="opcao" id="modo-sala">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="17" y="5" width="14" height="25" rx="3"/><rect x="3" y="20" width="12" height="22" rx="3"/><rect x="33" y="20" width="12" height="22" rx="3"/><path d="M22 25h4"/></svg>
+          <span><b>Cada um no seu aparelho</b>Abra uma sala e chame a turma pelo QR Code. Precisa de internet.</span>
+        </button>
       </div>
     </section>
 
     <section id="config" class="tela" hidden>
       <header class="barra">
-        <button class="redondo" id="config-voltar" aria-label="Voltar ao início"><svg><use href="#i-voltar"/></svg></button>
+        <button class="redondo" id="config-voltar" aria-label="Voltar"><svg><use href="#i-voltar"/></svg></button>
         <h1 tabindex="-1">Nova partida</h1>
       </header>
       <form id="form">
@@ -73,8 +87,11 @@
             <legend>Times</legend>
             <label class="time-campo azul"><span class="so-leitor">Nome do time azul</span><input id="time0" maxlength="18" autocomplete="off" enterkeyhint="done"></label>
             <label class="time-campo amarelo"><span class="so-leitor">Nome do time amarelo</span><input id="time1" maxlength="18" autocomplete="off" enterkeyhint="done"></label>
-            <button type="button" class="placa clara formar" data-formacao>Sortear times</button>
+            <button type="button" class="placa clara formar" data-formacao></button>
           </fieldset>
+          <details id="mais" class="mais">
+          <summary><span>Mais opções<small id="mais-resumo"></small></span></summary>
+          <div class="ajustes">
           <fieldset>
             <legend>Tempo por rodada</legend>
             <div class="passo">
@@ -90,12 +107,27 @@
           <fieldset>
             <legend>Pular carta</legend>
             <label class="som"><span>Permitir pular</span><input type="checkbox" id="pular-sim"></label>
-            <label class="som"><span>Pedir permissão ao juiz adversário<small>Vale quando ele está na sala com o próprio celular.</small></span><input type="checkbox" id="permissao"></label>
+            <label class="som"><span>Pedir permissão a quem fiscaliza</span><input type="checkbox" id="permissao"></label>
+          </fieldset>
+          <fieldset id="rodizio-campo">
+            <legend>Quem dá as dicas</legend>
+            <label class="som"><span>Trocar sozinho quem dá as dicas<small>A cada rodada vai a próxima pessoa do time. Desligado, fica a mesma até vocês trocarem.</small></span><input type="checkbox" id="rodizio"></label>
           </fieldset>
           <label class="som"><span>Sons e vibração</span><input type="checkbox" id="som"></label>
+          </div>
+          </details>
         </div>
-        <div class="rodape"><button class="placa verde" id="comecar">Começar partida</button></div>
+        <div class="rodape"><button class="placa verde" id="comecar"></button></div>
       </form>
+    </section>
+
+    <section id="turma" class="tela" hidden>
+      <header class="barra">
+        <button class="redondo" id="turma-voltar" aria-label="Voltar para temas e times"><svg><use href="#i-voltar"/></svg></button>
+        <h1 tabindex="-1" data-sala-titulo></h1>
+      </header>
+      <div id="turma-corpo"></div>
+      <div class="rodape"><button class="placa verde" id="turma-comecar">Começar partida</button></div>
     </section>
 
     <section id="passar" class="tela do-time" hidden>
@@ -103,19 +135,21 @@
         <button class="mini" data-menu><svg><use href="#i-voltar"/></svg>Menu</button>
         <button class="mini" data-regras>Como jogar</button>
       </nav>
-      <div class="placar" data-placar></div>
       <div class="centro">
-        <h1 tabindex="-1" id="passar-titulo"></h1>
-        <p id="passar-texto"></p>
-        <label class="escolha" id="escolha"><span>Quem dá as dicas</span><select id="dicador"></select></label>
-      </div>
-      <div class="acoes">
-        <button class="placa preta" id="pronto">Estou pronto</button>
-        <div class="par">
-          <button class="placa clara" data-sala>Abrir sala</button>
-          <button class="placa clara" data-ajustes>Mudar temas</button>
+        <div class="cabeca-rodada">
+          <p class="sobre" id="passar-rodada"></p>
+          <h1 tabindex="-1" id="passar-titulo"></h1>
+          <p id="passar-quem"></p>
         </div>
+        <div class="placar vez" data-placar></div>
+        <div id="passar-papeis" class="papeis"></div>
+        <p id="passar-texto"></p>
       </div>
+      <div class="par">
+        <button class="placa clara" data-sala>Usar mais aparelhos</button>
+        <button class="placa clara" data-ajustes>Mudar temas</button>
+      </div>
+      <div class="rodape"><button class="placa preta" id="pronto">Estou pronto</button></div>
     </section>
 
     <section id="jogo" class="tela do-time" hidden>
@@ -127,13 +161,14 @@
           <span id="segundos"></span>
         </div>
       </div>
+      <p class="quem" id="quem" hidden></p>
       <div class="mesa" id="mesa">
         <p id="aviso" class="aviso" role="status"></p>
         <article class="carta" id="carta" aria-live="polite">
           <div class="alvo"><svg class="mao" aria-hidden="true"><use href="#mao"/></svg><h2 id="resposta"></h2></div>
           <div class="vetadas"><svg class="mao" aria-hidden="true"><use href="#mao"/></svg><ul id="proibidas" aria-label="Palavras proibidas"></ul></div>
         </article>
-        <div class="longe" id="longe"><h2></h2><p>A carta não aparece neste aparelho.</p></div>
+        <div class="longe" id="longe"><h2></h2><p></p></div>
       </div>
       <button class="placa preta" id="trazer" hidden></button>
       <div class="comandos"><div class="altas">
@@ -154,7 +189,7 @@
         <button class="mini" data-regras>Como jogar</button>
       </nav>
       <header class="barra"><h1 tabindex="-1" id="resumo-titulo"></h1></header>
-      <div class="par"><button class="mini" data-sala>Abrir sala</button><button class="mini" data-ajustes>Mudar temas</button></div>
+      <div class="par"><button class="mini" data-sala>Usar mais aparelhos</button><button class="mini" data-ajustes>Mudar temas</button></div>
       <div class="placar" data-placar></div>
       <ul id="trocas" class="trocas" aria-live="polite"></ul>
       <p class="dica">Toque na palavra para ver as proibidas. Marcou errado? Toque no resultado para trocar.</p>
@@ -184,22 +219,28 @@
   </main>
 
   <dialog id="sala" aria-labelledby="sala-titulo">
-    <h2 id="sala-titulo" tabindex="-1" autofocus></h2>
-    <p id="sala-texto"></p>
-    <div id="sala-convite">
-      <svg id="sala-qr" class="qr" role="img" aria-label="QR Code para entrar na sala" shape-rendering="crispEdges"><path/></svg>
-      <p class="codigo-grande"><span class="so-leitor">Código da sala: </span><span id="sala-codigo"></span></p>
-      <ul id="sala-lideres" class="lideres" aria-live="polite"></ul>
-      <p id="sala-vendo"></p>
+    <h2 id="sala-titulo" tabindex="-1" autofocus data-sala-titulo></h2>
+    <div id="sala-corpo">
+      <div id="sala-miolo">
+        <div class="relogio espera" id="sala-espera" role="timer" aria-label="Tempo estimado" hidden>
+          <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="51" class="fundo"/><circle cx="60" cy="60" r="51" class="anel" pathLength="1"/></svg>
+          <span></span>
+        </div>
+        <p id="sala-texto"></p>
+        <div id="sala-convite">
+          <svg id="sala-qr" class="qr" role="img" aria-label="QR Code para entrar na sala" shape-rendering="crispEdges"><path/></svg>
+          <p class="codigo-grande"><span class="so-leitor">Código da sala: </span><span id="sala-codigo"></span></p>
+          <ul id="sala-times" class="lideres" aria-live="polite"></ul>
+          <p id="sala-vendo"></p>
+        </div>
+        <div class="acoes">
+          <button class="placa clara" id="eu-mudar"></button>
+          <button class="placa clara" data-formacao></button>
+          <button class="placa clara" id="sala-fechar">Fechar sala</button>
+        </div>
+      </div>
     </div>
-    <div class="acoes">
-      <button class="placa clara" data-formacao>Sortear times</button>
-      <button class="placa clara" id="eu-mudar"></button>
-    </div>
-    <form method="dialog">
-      <button class="placa verde" value="ok">Voltar</button>
-      <button class="placa clara" value="fechar">Fechar sala</button>
-    </form>
+    <form method="dialog"><button class="placa verde">Voltar</button></form>
   </dialog>
 
   <dialog id="eu" aria-labelledby="eu-titulo">
@@ -212,7 +253,7 @@
       <button class="papel azul" data-eu="0"></button>
       <button class="papel amarelo" data-eu="1"></button>
       <button class="placa verde" id="eu-sortear">Sortear meu time</button>
-      <button class="placa clara" data-eu="">Só controlar o jogo</button>
+      <button class="placa clara" data-eu="">Não, só controlar o jogo</button>
     </div>
   </dialog>
 
@@ -220,9 +261,9 @@
     <h2 id="formacao-titulo" tabindex="-1" autofocus>Formar os times</h2>
     <fieldset class="painel modos">
       <legend class="so-leitor">Como formar os times</legend>
-      <label class="som"><span>Cada um escolhe<small>A pessoa toca no time ao entrar na sala.</small></span><input type="radio" name="formacao" value="livre"></label>
-      <label class="som"><span>Sortear ao entrar<small>A pessoa escreve o nome, e o time aparece no celular dela.</small></span><input type="radio" name="formacao" value="sorteio"></label>
-      <label class="som"><span>Sortear por nomes<small>Escrevam todo mundo antes. Serve até para um aparelho só.</small></span><input type="radio" name="formacao" value="nomes"></label>
+      <label class="som"><span>Cada um escolhe<small><span id="livre-dica"></span></small></span><input type="radio" name="formacao" value="livre"></label>
+      <label class="som" id="sorteio-opcao"><span>Sortear ao entrar<small>A pessoa escreve o nome, e o time aparece na tela dela.</small></span><input type="radio" name="formacao" value="sorteio"></label>
+      <label class="som"><span>Sortear por nomes<small>Escrevam antes o nome de todo mundo.</small></span><input type="radio" name="formacao" value="nomes"></label>
     </fieldset>
     <div id="por-nomes">
       <label class="rotulo" for="nomes">Quem vai jogar</label>
@@ -236,17 +277,39 @@
   </dialog>
 
   <dialog id="ajustes" aria-labelledby="ajustes-titulo">
-    <h2 id="ajustes-titulo" tabindex="-1" autofocus>Temas e pulo</h2>
+    <h2 id="ajustes-titulo" tabindex="-1" autofocus>Temas e opções</h2>
     <p>Vale a partir da próxima rodada. O placar e a sala continuam.</p>
     <div id="ajustes-temas" class="painel lista-temas"></div>
     <div class="painel ajustes-pulo">
       <label class="som"><span>Permitir pular</span><input type="checkbox" id="ajustes-pular"></label>
-      <label class="som"><span>Pedir permissão ao juiz adversário</span><input type="checkbox" id="ajustes-permissao"></label>
+      <label class="som"><span>Pedir permissão a quem fiscaliza</span><input type="checkbox" id="ajustes-permissao"></label>
+      <label class="som"><span>Trocar sozinho quem dá as dicas<small>A cada rodada vai a próxima pessoa do time. Desligado, fica a mesma até vocês trocarem.</small></span><input type="checkbox" id="ajustes-rodizio"></label>
     </div>
     <form method="dialog">
       <button class="placa verde" id="ajustes-salvar" value="sim">Salvar</button>
       <button class="placa clara" value="nao">Cancelar</button>
     </form>
+  </dialog>
+
+  <dialog id="guia" aria-labelledby="guia-titulo">
+    <h2 id="guia-titulo" tabindex="-1" autofocus>Instalar o jogo</h2>
+    <p>Ele ganha um ícone, abre em tela cheia e funciona sem internet, menos a sala.</p>
+    <ol data-guia="ios">
+      <li>Toque em <b>Compartilhar</b>, o quadrado com a seta para cima. Se ele não aparecer, toque antes em <b>•••</b>.</li>
+      <li>Role e toque em <b>Adicionar à Tela de Início</b>.</li>
+      <li>Toque em <b>Adicionar</b>.</li>
+    </ol>
+    <ol data-guia="android">
+      <li>Toque no menu <b>⋮</b> do navegador.</li>
+      <li>Toque em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.</li>
+      <li>Confirme em <b>Instalar</b>.</li>
+    </ol>
+    <ol data-guia="computador">
+      <li>No Chrome ou no Edge, clique no ícone de instalar, no fim da barra de endereço.</li>
+      <li>No Safari do Mac, abra o menu <b>Arquivo</b> e clique em <b>Adicionar ao Dock</b>.</li>
+    </ol>
+    <p>Abriu o link dentro do Instagram ou do WhatsApp? Abra primeiro no navegador.</p>
+    <form method="dialog"><button class="placa preta">Entendi</button></form>
   </dialog>
 
   <dialog id="maiores" aria-labelledby="maiores-titulo">

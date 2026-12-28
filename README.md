@@ -2,9 +2,9 @@
 
 Divida a turma em dois times e faça o seu adivinhar a palavra em azul antes que o tempo acabe, sem dizer nenhuma das cinco palavras proibidas em branco. Cada dica é uma palavra só. Acertou, ponto do seu time. Escapou uma proibida? O adversário aperta **“Não pode!”** e o ponto é dele. Vence quem fizer mais pontos.
 
-### ▶️ Jogue grátis, sem instalar nada: **https://jogo-nao-pode.onrender.com**
+### ▶️ Jogue grátis, sem instalar nada: **https://naopode.onrender.com**
 
-> ⚡ **O jogo abre na hora.** Só a sala para vários celulares pode levar cerca de 1 minuto na primeira vez: ela usa um servidor no plano gratuito do Render, que desliga depois de 15 minutos sem uso. Ele começa a acordar assim que você abre o jogo.
+> ⚡ **O jogo abre na hora.** Só a sala, usada para jogar com vários aparelhos, pode levar cerca de 1 minuto na primeira vez: ela usa um servidor no plano gratuito do Render, que desliga depois de 15 minutos sem uso. Ele começa a acordar assim que você abre o jogo, e a tela mostra uma contagem com o tempo estimado.
 
 ## 🎲 O que tem no jogo
 
@@ -12,17 +12,29 @@ Divida a turma em dois times e faça o seu adivinhar a palavra em azul antes que
 - **Do seu jeito:** cronômetro de 15 segundos a 5 minutos; partida até 10, 20 ou 30 pontos, ou sem limite; pular carta é opcional.
 - **Times livres ou sorteados:** cada um escolhe o seu, ou o jogo sorteia.
 - **Fim da rodada:** reveja as palavras que saíram e corrija um resultado marcado errado.
-- **Celular ou computador:** depois da primeira visita, funciona até sem internet (menos a sala, que precisa de conexão).
+- **Celular, tablet ou computador:** depois da primeira visita, funciona até sem internet (menos a sala, que precisa de conexão).
 
-## 📱 Um celular ou vários
+## 📱 Um aparelho ou vários
 
-**Com um aparelho só:** passe o celular para quem vai dar as dicas em cada rodada.
+Toque em **Jogar** e escolha:
 
-**Com vários:** abra uma sala e a turma entra pelo QR Code ou pelo código de 4 caracteres.
+- **Só neste aparelho:** passem o aparelho para quem vai dar as dicas em cada rodada.
+- **Cada um no seu aparelho:** abra uma sala e chame a turma. Quem entra aponta a câmera para o QR Code, ou toca em **Entrar em uma sala** e lê o QR Code ou digita o código de 4 caracteres.
 
-- Quem dá as dicas recebe a carta no próprio celular.
-- O juiz do time adversário vê a mesma carta e aperta “Não pode!” de onde estiver.
-- Os outros acompanham o placar e o cronômetro. Nos 10 segundos finais, a tela avisa e os celulares compatíveis vibram.
+Na sala, cada rodada tem dois papéis, e a tela mostra o nome e o time de cada um:
+
+- **Quem dá as dicas** recebe a carta no próprio aparelho. A cada rodada vai a próxima pessoa do time. Dá para trocar antes de começar ou desligar essa troca automática em **Mais opções**.
+- **Quem fiscaliza** é do time adversário, vê a mesma carta e aperta “Não pode!” de onde estiver. O time também pode trocar.
+
+Os outros acompanham o placar e o cronômetro. Nos 10 segundos finais, a tela avisa e os aparelhos compatíveis vibram.
+
+## 📲 Instalar
+
+O jogo ganha um ícone, abre em tela cheia e funciona sem internet, menos a sala. O botão **Instalar**, na tela inicial, mostra o passo a passo do seu aparelho.
+
+- **iPhone e iPad:** toque em Compartilhar (o quadrado com a seta para cima) e em **Adicionar à Tela de Início**.
+- **Android:** toque em **Instalar** no jogo ou, no menu ⋮ do navegador, em **Instalar app** ou **Adicionar à tela inicial**.
+- **Computador:** no Chrome ou no Edge, clique no ícone de instalar, no fim da barra de endereço. No Safari do Mac, abra o menu **Arquivo** e clique em **Adicionar ao Dock**.
 
 ## 📜 Regras das dicas
 
@@ -52,8 +64,11 @@ HTML, CSS e JavaScript puros, sem etapa de build.
 | `jogo.js` | Regras: baralho, placar, sorteio e fim de partida |
 | `app.js` | Telas, cronômetro e sons do aparelho principal |
 | `carta.js`, `janelas.js`, `alerta.js`, `qr.js` | Desenho da carta, janelas de regras e integrantes, aviso dos 10 segundos e QR Code |
+| `papeis.js` | Quem dá as dicas e quem fiscaliza em cada rodada |
+| `espera.js` | Contagem enquanto o servidor da sala acorda |
+| `leitor.js`, `jsqr.js` | Leitor de QR Code pela câmera |
 | `entrar.html`, `entrar.js` | Tela de quem entra na sala |
-| `sala.js`, `servidor.js` | Comunicação da sala entre os celulares |
+| `sala.js`, `servidor.js` | Comunicação da sala entre os aparelhos |
 | `endereco.js` | Endereço do servidor da sala no site publicado |
 | `sw.js` | Funcionamento sem internet |
 
@@ -61,11 +76,13 @@ HTML, CSS e JavaScript puros, sem etapa de build.
 
 São dois serviços gratuitos no Render, a partir deste mesmo repositório:
 
-- **Site estático** ([jogo-nao-pode.onrender.com](https://jogo-nao-pode.onrender.com)): entrega as telas e as cartas, e nunca dorme.
-- **Servidor da sala** (`servidor.js`, Node): repassa as mensagens entre os celulares. A variável `SITE` diz a ele onde está o jogo. As salas ficam só na memória, então ele precisa rodar em uma única instância.
+- **Site estático** ([naopode.onrender.com](https://naopode.onrender.com)): entrega as telas e as cartas, e nunca dorme.
+- **Servidor da sala** (`servidor.js`, Node): repassa as mensagens entre os aparelhos. A variável `SITE` diz a ele onde está o jogo. As salas ficam só na memória, então ele precisa rodar em uma única instância.
 
 No seu computador, `npm start` faz os dois papéis.
 
 ## 💡 Inspiração
 
 Inspirado no [Não Pode, da Party Games](https://playpartygames.com.br/products/nao-pode), e no Mega Senha, da Estrela. É um projeto de fã, gratuito e sem vínculo com as marcas.
+
+O leitor de QR Code usa a biblioteca [jsQR](https://github.com/cozmo/jsQR), com licença Apache 2.0 ([texto](licencas/jsqr.txt)).

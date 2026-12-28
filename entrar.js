@@ -1,8 +1,11 @@
-// Celular do convidado: placar e cronômetro para todos; carta e controles para quem dá as dicas; espelho da carta e botão "Não pode!" para o juiz do time adversário.
+// Aparelho do convidado: placar e cronômetro para todos; carta e controles para quem dá as dicas; espelho da carta e botão "Não pode!" para quem fiscaliza (o juiz, no código).
 import { reta, FINAL } from './alerta.js';
 import { pintarCarta, ajustar, el, RES, nomeRes, pintarResultado, linhaCarta, titulo } from './carta.js';
 import { abrirJanela, abrirTime } from './janelas.js';
 import { SERVIDOR } from './endereco.js';
+import { pintarTimes, pintarPapeis, escolherPessoa } from './papeis.js';
+import { acordar, pintarEspera } from './espera.js';
+import { codigoDe, temCamera, ler } from './leitor.js';
 
 const $ = (id) => document.getElementById(id);
 const todos = (s) => document.querySelectorAll(s);
@@ -50,7 +53,7 @@ function conectar() {
       if (!era || (antes.fase !== 'passar' && e.fase === 'passar')) vibrar([80, 60, 80]);
       if (antes?.fase === 'jogo' && e.fase === 'jogo') {
         if (e.numero !== antes.numero) cartaNova = performance.now();
-        else if (antes.pedido && !e.pedido) avisar('O juiz não liberou o pulo.', 2500);
+        else if (antes.pedido && !e.pedido) avisar('Quem fiscaliza não liberou o pulo.', 2500);
         if (e.pontos[1 - e.time] > antes.pontos[1 - e.time]) { cartaNova = performance.now() + 700; avisar(`Não pode! Ponto para ${e.times[1 - e.time]}`, 1800); vibrar([90, 40, 160]); }
       }
     }
@@ -86,6 +89,7 @@ function conferirTime() {
   avisar(`Seu time: ${e.times[time]}`, 4000);
   vibrar([80, 60, 80]);
 }
+const fiscalDe = (time) => (e.juizes[time]?.presente ? e.juizes[time] : chefeDe(time) && { n: null, nome: chefeDe(time).nome });
 const chefeDe = (time) => (e.principal?.time === time ? e.principal : null); // quem joga com o aparelho principal
 const souDicador = () => typeof eu.time === 'number' && e.eu !== null && e.dicador === e.eu && e.time === eu.time;
 let cartaNova = 0; // um toque logo após a troca de carta era para a anterior
@@ -94,8 +98,8 @@ function conferirJuiz() {
   if (sou === eu.juiz) return;
   eu.juiz = sou;
   memoria.gravar();
-  if (sou) { avisar(`Você é o juiz: ${e.times[eu.time]}`, 3000); vibrar([80, 60, 80]); }
-  else avisar(`${(e.juizes[eu.time] ?? chefeDe(eu.time))?.nome ?? 'Outra pessoa'} agora é o juiz`, 3000);
+  if (sou) { avisar('Você fiscaliza o outro time', 3000); vibrar([80, 60, 80]); }
+  else avisar(`${fiscalDe(eu.time)?.nome ?? 'Outra pessoa'} agora fiscaliza`, 3000);
 }
 
 function mostrar(tela, cor = '') {
@@ -106,7 +110,7 @@ function mostrar(tela, cor = '') {
   document.body.dataset.tela = tela;
   if (tela === 'dica' || tela === 'botao') for (const d of todos('dialog[open]')) d.close(); // a carta não pode ficar atrás de uma janela
   scrollTo(0, 0);
-  if (!$('juizes').open) $(tela).querySelector('h1').focus({ preventScroll: true });
+  if (!document.querySelector('dialog[open]')) $(tela).querySelector('h1').focus({ preventScroll: true });
 }
 let apagar;
 function avisar(texto, ms) {
@@ -127,7 +131,7 @@ function pintar() {
   if (FORA.includes(e.fase)) {
     for (const d of todos('dialog[open]')) d.close();
     $('codigo-texto').textContent = {
-      inexistente: `Não achei a sala ${codigo}. Confira o código no aparelho principal.`,
+      inexistente: `Não achei a sala ${codigo}. Confira o código no aparelho de quem abriu a sala.`,
       encerrada: 'A sala foi fechada no aparelho principal.', cheia: 'A sala está cheia.' }[e.fase];
     return mostrar('codigo');
   }
@@ -137,15 +141,15 @@ function pintar() {
     for (const b of todos('[data-time]')) {
       const i = Number(b.dataset.time), n = pessoas.filter((p) => p.time === i).length + !!chefeDe(i), juiz = juizes[i] ?? chefeDe(i);
       b.children[0].textContent = times[i];
-      b.children[1].textContent = [n && `${n} na sala`, juiz && `juiz: ${juiz.nome}`].filter(Boolean).join(', ');
+      b.children[1].textContent = [n && `${n} na sala`, juiz && `fiscaliza: ${juiz.nome}`].filter(Boolean).join(', ');
     }
     return mostrar('papel');
   }
   const jogador = eu.time !== 'ver', adversario = eu.juiz && time === 1 - eu.time;
   for (const b of todos('[data-desfazer]')) b.disabled = !(adversario && e.desfazer);
-  pintarJuizes();
   if (fase === 'jogo' && adversario) {
     $('mesa').hidden = !e.carta;
+    if (e.pedido) for (const d of todos('dialog[open]')) d.close(); // a resposta do pulo não pode esperar atrás de uma janela
     mostrar('botao', String(eu.time));
     const chave = JSON.stringify(e.carta);
     if (e.carta && chave !== cartaNaTela) pintarCarta($('mesa'), e.carta);
@@ -172,27 +176,23 @@ function pintar() {
   }
   cartaNaTela = '';
 
-  const [a, b] = pontos, frente = a === b ? null : a > b ? 0 : 1;
-  titulo($('ranking-titulo'), fase === 'fim' ? (frente === null ? 'Deu empate' : `Vitória: ${times[frente]}`)
+  const [a, b] = pontos, frente = a === b ? null : a > b ? 0 : 1, valendo = ['passar', 'jogo', 'pausa'].includes(fase);
+  const sou = souDicador(), quem = quemDica(), rival = 1 - time, fiscal = fiscalDe(rival), rodada = e.rodada ?? '';
+  $('ranking-sobre').textContent = valendo ? `Rodada ${rodada}` : { resumo: `Fim da rodada ${rodada}`, fim: 'Fim da partida' }[fase] ?? `Sala ${codigo}`;
+  titulo($('ranking-titulo'), valendo ? times[time] : fase === 'espera' ? 'Aguardando começar' : fase === 'fim' ? (frente === null ? 'Deu empate' : `Vitória: ${times[frente]}`)
     : frente === null ? (a ? 'Tudo empatado' : 'Zero a zero') : `${times[frente]} na frente`);
-  for (const li of $('ranking-lista').children) {
-    const b = li.firstElementChild, i = b.classList.contains('amarelo') ? 1 : 0;
-    b.children[0].textContent = pontos[i] >= pontos[1 - i] ? '1º' : '2º';
-    b.children[1].textContent = times[i];
-    b.children[2].textContent = pontos[i];
-    b.setAttribute('aria-label', `${times[i]}: ${pontos[i]}. Ver integrantes`);
-  }
-  const primeiro = $('ranking-lista').querySelector(frente === 1 ? '.amarelo' : '.azul').parentElement;
-  if ($('ranking-lista').firstElementChild !== primeiro) $('ranking-lista').prepend(primeiro);
-
-  const juiz = jogador ? juizes[eu.time] : null, vago = jogador && !juiz?.presente, chefe = vago && chefeDe(eu.time);
+  const faz = { passar: ['Você vai dar as dicas', 'vai dar as dicas'], jogo: ['Você está dando as dicas agora', 'está dando as dicas agora'] }[fase];
+  $('ranking-quem').textContent = fase === 'pausa' ? 'Rodada pausada' : fase === 'espera' ? 'A partida começa no aparelho de quem abriu a sala.' : !faz ? '' : sou ? faz[0] : `${quem ? `${quem.nome} ` : ''}${faz[1]}`;
+  pintarTimes($('ranking-placar'), { times, pontos, jogando: valendo ? time : undefined }, (i) => abrirTime(e, i));
+  $('pronto').hidden = !sou || !['passar', 'pausa'].includes(fase);
+  $('pronto').textContent = fase === 'pausa' ? 'Continuar' : 'Estou pronto';
+  $('ranking-papeis').hidden = fase !== 'passar';
+  if (fase === 'passar') pintarPapeis($('ranking-papeis'), { nome: quem?.nome, time: times[time], trocar: time === eu.time && trocarDicas }, { nome: fiscal?.nome, time: times[rival], trocar: rival === eu.time && trocarFiscal });
+  const meu = jogador ? fiscalDe(eu.time) : null;
+  $('ranking-fiscal').textContent = fase === 'jogo' ? (fiscal ? `${fiscal.nome} (${times[rival]}) está de olho` : '') : fase === 'passar' || !meu ? ''
+    : eu.juiz ? 'Você fiscaliza quando o outro time joga.' : `Quem fiscaliza pelo seu time: ${meu.nome}`;
   $('ranking-time').textContent = jogador ? `${eu.nome}, seu time: ${times[eu.time]}` : '';
-  $('ranking-juiz').textContent = !jogador ? '' : eu.juiz ? `Você é o juiz: ${times[eu.time]}`
-    : chefe ? `Juiz do seu time: ${chefe.nome}` : !juiz ? `Falta um juiz: ${times[eu.time]}` : vago ? `${juiz.nome} (juiz) saiu da sala` : `Juiz do seu time: ${juiz.nome}`;
-  $('assumir').hidden = !vago || eu.juiz;
-  pintarDicador();
   pintarHistorico(jogador);
-  document.querySelector('#ranking [data-alterar]').hidden = !eu.juiz;
   $('trocar').hidden = jogador && e.formacao === 'sorteio';
   $('trocar').textContent = !jogador ? 'Entrar em um time' : e.formacao === 'nomes' ? 'Trocar de nome' : 'Trocar de time';
   mostrar('ranking');
@@ -244,23 +244,23 @@ function pintarHistorico(jogador) {
 }
 
 // ---------- Quem dá as dicas ----------
-let opcoes = '';
-function pintarDicador() {
-  const sou = souDicador(), quem = e.dicador === undefined ? chefeDe(e.time) : pessoaDe(e.dicador), minhaVez = e.fase === 'passar' && e.time === eu.time;
-  $('ranking-dica').textContent = !quem || !['passar', 'jogo', 'pausa'].includes(e.fase) ? '' : sou ? 'Você dá as dicas nesta rodada.' : `${quem.nome} dá as dicas.`;
-  $('pronto').hidden = !sou || !['passar', 'pausa'].includes(e.fase);
-  $('pronto').textContent = e.fase === 'pausa' ? 'Continuar' : 'Estou pronto';
-  $('escolha').hidden = !minhaVez;
-  if (!minhaVez) return;
-  const time = e.pessoas.filter((p) => p.time === eu.time), chefe = chefeDe(eu.time), chave = JSON.stringify([time, chefe]);
-  if (chave !== opcoes) { // não redesenha com a lista aberta
-    opcoes = chave;
-    $('dicador').replaceChildren(...time.map((p) => new Option(p.n === e.eu ? `${p.nome} (você)` : p.nome, p.n)), new Option(chefe ? `${chefe.nome} (aparelho principal)` : 'Aparelho principal', ''));
-  }
-  $('dicador').value = e.dicador ?? '';
+// Sem ninguém marcado, é quem joga com o aparelho principal; se ele não for do time, o jogo não sabe o nome.
+const quemDica = () => (e.dicador === undefined ? chefeDe(e.time) : pessoaDe(e.dicador));
+const colegas = (atual) => e.pessoas.filter((p) => p.time === eu.time && p.n !== atual).map((p) => (p.n === e.eu ? { ...p, nome: `${p.nome} (você)` } : p));
+function trocarDicas() {
+  const gente = colegas(e.dicador), chefe = chefeDe(eu.time);
+  if (e.dicador !== undefined) gente.push({ n: null, nome: chefe ? `${chefe.nome} (aparelho principal)` : 'Quem estiver com o aparelho principal' });
+  escolherPessoa({ titulo: 'Trocar quem dá as dicas', nomeTime: e.times[eu.time], time: eu.time, gente }, (p) => comando('dicador', { para: p.n }));
 }
+function trocarFiscal() {
+  const f = fiscalDe(eu.time), gente = colegas(f?.n), chefe = chefeDe(eu.time);
+  if (chefe && f?.n) gente.push({ n: null, nome: `${chefe.nome} (aparelho principal)` });
+  escolherPessoa({ titulo: 'Trocar quem fiscaliza', nomeTime: e.times[eu.time], time: eu.time, gente }, async (p) => {
+    if (!await pedir('juiz', { para: p.n })) avisar(`Não deu para passar para ${p.nome}. Tente de novo.`, 3000);
+  });
+}
+for (const b of todos('[data-alterar]')) b.onclick = trocarFiscal;
 const pessoaDe = (n) => e.pessoas.find((p) => p.n === n);
-$('dicador').onchange = async (ev) => { if (!await comando('dicador', { para: ev.target.value ? Number(ev.target.value) : null })) pintarDicador(); };
 $('pronto').onclick = () => comando(e.fase === 'pausa' ? 'continuar' : 'comecar');
 for (const b of todos('[data-dica]')) {
   b.onclick = () => {
@@ -281,34 +281,12 @@ function pintarRelogio() {
   }
   reta(correndo ? s : null, vibrar);
   if (!e?.times) return;
-  const nome = e.times[e.time], pede = e.pedido && eu.juiz && e.time === 1 - eu.time;
-  const texto = { espera: 'Aguardando o aparelho principal.', passar: `Próximo a jogar: ${nome}`,
-    jogo: pede ? `${nome} quer pular` : s <= FINAL ? 'Últimos segundos!' : `${nome} está jogando`, pausa: 'Rodada pausada', resumo: `Fim da rodada: ${nome}`, fim: 'Fim da partida' }[e.fase] ?? '';
-  for (const p of todos('[data-vez]')) if (p.textContent !== texto) p.textContent = texto;
+  const nome = e.times[e.time], quem = quemDica();
+  const texto = e.pedido ? `${nome} quer pular` : s <= FINAL ? 'Últimos segundos!' : `${quem?.nome ?? nome} está dando as dicas`;
+  if ($('botao-titulo').textContent !== texto) $('botao-titulo').textContent = texto;
+  $('botao-time').textContent = quem ? nome : '';
 }
 setInterval(() => { if (e?.fase === 'jogo') pintarRelogio(); }, 100);
-
-// ---------- Juiz ----------
-let desenhada = '';
-function pintarJuizes() {
-  if (!eu.juiz) { if ($('juizes').open) $('juizes').close(); return; }
-  const colegas = e.pessoas.filter((p) => p.time === eu.time && p.n !== e.eu), chefe = chefeDe(eu.time);
-  if (chefe) colegas.push({ n: null, nome: `${chefe.nome} (aparelho principal)` });
-  const chave = JSON.stringify(colegas);
-  if (chave === desenhada) return; // não redesenha embaixo do dedo
-  desenhada = chave;
-  $('juizes-texto').textContent = colegas.length ? 'Quem do seu time vai vigiar no seu lugar?' : 'Ninguém mais do seu time está na sala. Peça para entrarem com o código.';
-  $('juizes-lista').replaceChildren(...colegas.map((p) => {
-    const b = Object.assign(document.createElement('button'), { className: `papel ${eu.time ? 'amarelo' : 'azul'}`, textContent: p.nome });
-    b.onclick = async () => {
-      $('juizes').close();
-      if (!await pedir('juiz', { para: p.n })) avisar(`Não deu para passar para ${p.nome}. Tente de novo.`, 3000);
-    };
-    return b;
-  }));
-}
-for (const b of todos('[data-alterar]')) b.onclick = () => abrirJanela($('juizes'));
-$('assumir').onclick = async () => { if (!await pedir('juiz')) avisar('Seu time já tem um juiz.', 3000); };
 
 async function comando(tipo, mais) {
   const ok = await pedir('comando', { tipo, numero: e.numero, ...mais });
@@ -346,10 +324,6 @@ function lerNome() {
 }
 $('sortear').onclick = () => { if (lerNome()) escolher('sorteio'); };
 $('fora-lista').onclick = () => { foraDaLista = true; pintar(); $('nome').focus(); };
-[...$('ranking-lista').children].forEach((li) => {
-  const b = li.firstElementChild;
-  b.onclick = () => abrirTime(e, b.classList.contains('amarelo') ? 1 : 0);
-});
 $('so-ver').onclick = () => escolher('ver');
 $('trocar').onclick = () => { foraDaLista = false; eu.time = null; eu.juiz = false; memoria.gravar(); pedir('entrar', { time: null }); pintar(); };
 // Sair libera o time e o posto de juiz; sem internet, sai do mesmo jeito.
@@ -383,4 +357,43 @@ async function manterAcesa() {
 document.addEventListener('visibilitychange', () => { if (!document.hidden && codigo && eu.time !== null) manterAcesa(); });
 
 $('nome').value = eu.nome;
-if (codigo.length === 4) { $('campo').value = codigo; avisar('Entrando na sala…'); conectar(); } else mostrar('codigo');
+
+// ---------- Câmera ----------
+let desligar;
+$('ler-qr').hidden = !temCamera();
+$('ler-qr').onclick = async () => {
+  $('camera-texto').textContent = 'Abrindo a câmera…';
+  abrirJanela($('camera'));
+  try {
+    const parar = await ler($('camera-video'), (texto) => {
+      const sala = codigoDe(texto);
+      if (sala) location.href = `entrar.html?sala=${sala}`; else $('camera-texto').textContent = 'Este QR Code não é de uma sala do Não Pode.';
+      return !!sala;
+    });
+    if (!$('camera').open) return parar(); // fecharam antes de a câmera abrir
+    desligar = parar;
+    if ($('camera-texto').textContent === 'Abrindo a câmera…') $('camera-texto').textContent = 'É o QR Code que aparece no aparelho de quem abriu a sala.';
+  } catch {
+    $('camera').close();
+    $('codigo-texto').textContent = 'Não consegui abrir a câmera. Digite o código da sala.';
+    $('campo').focus();
+  }
+};
+$('camera').onclose = () => { desligar?.(); desligar = null; };
+
+// ---------- Espera ----------
+acordar();
+const pedida = Date.now();
+function esperar() {
+  if (e) return;
+  const demais = Date.now() - pedida > 90_000;
+  const [cima, texto] = demais ? ['Sem resposta da sala', 'Confira a internet. Continuo tentando.'] : pintarEspera($('espera-relogio'), pedida, 'Entrando na sala…');
+  if (demais) $('espera-relogio').hidden = true;
+  if ($('espera-titulo').textContent !== cima) titulo($('espera-titulo'), cima);
+  $('espera-texto').textContent = texto;
+  mostrar('espera');
+  setTimeout(esperar, 250);
+}
+if (codigo.length === 4) { $('campo').value = codigo; esperar(); conectar(); } else mostrar('codigo');
+// Versão nova do jogo: os arquivos guardados mudaram, e recarregar evita misturar os dois. No meio da rodada, fica para depois.
+if (navigator.serviceWorker?.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { if (!['jogo', 'pausa'].includes(e?.fase)) location.reload(); });

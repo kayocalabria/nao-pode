@@ -48,6 +48,13 @@ h1:focus, h2:focus { outline: none; box-shadow: none; } /* título recebe foco s
 .vermelha { --cor: var(--vermelho); --tinta: var(--branco); }
 .preta { --cor: var(--preto); --tinta: var(--branco); }
 .clara { --cor: var(--branco); --tinta: var(--preto); }
+summary { cursor: pointer; }
+.mais summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.75rem; padding: .7rem 1.1rem .5rem; border-radius: .9rem; background: var(--asfalto-claro); font-weight: 800; font-size: 1.15rem; list-style: none; }
+.mais summary::-webkit-details-marker { display: none; }
+.mais summary::after { content: ""; flex: none; width: .65rem; height: .65rem; margin: -.3rem .2rem 0; border: solid currentColor; border-width: 0 4px 4px 0; transform: rotate(45deg); }
+.mais[open] summary::after { transform: translateY(.3rem) rotate(-135deg); }
+.mais summary small { display: block; font-weight: 600; font-size: 1rem; }
+.mais[open] .ajustes { margin-top: 1.5rem; }
 .redondo { width: 3rem; height: 3rem; border-radius: 50%; display: grid; place-items: center; background: var(--branco); color: var(--preto); flex: none; transition: transform .16s var(--saida); }
 .redondo:active { transform: scale(.92); }
 .redondo:disabled { opacity: .35; }
@@ -66,8 +73,18 @@ h1:focus, h2:focus { outline: none; box-shadow: none; } /* título recebe foco s
 .atalhos .mini { display: flex; align-items: center; gap: .4rem; }
 .atalhos .mini svg { margin-top: -.2em; }
 
+/* Como vocês vão jogar? */
+.menores { display: flex; justify-content: center; gap: .75rem; }
+.menores .mini { background: none; color: var(--preto); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .2em; font-size: 1.05rem; }
+#modo > h1 { font-size: clamp(2.3rem, 11vw, 3.25rem); margin-top: auto; }
+.modos-jogo { margin-bottom: auto; gap: 1rem; }
+.opcao { display: grid; grid-template-columns: 4rem 1fr; align-items: center; gap: 1rem; min-height: 8rem; padding: 1.3rem 1.2rem 1.1rem; border-radius: 1.1rem; background: var(--branco); color: var(--preto); box-shadow: inset 0 0 0 4px var(--branco), inset 0 0 0 6px var(--preto); text-align: left; font-weight: 600; font-size: 1.1rem; line-height: 1.3; transition: transform .16s var(--saida); }
+.opcao:active { transform: scale(.97); }
+.opcao svg { width: 4rem; height: 4rem; stroke-width: 3; }
+.opcao b { display: block; font-weight: 900; font-size: 1.4rem; line-height: 1.1; margin-bottom: .3rem; }
+
 /* Configuração */
-#config, #resumo, #fim { color: var(--branco); }
+#config, #resumo, #fim, #modo, #turma { color: var(--branco); }
 .barra { display: flex; align-items: center; gap: .9rem; min-height: 3rem; }
 .barra h1 { font-size: 1.9rem; padding-top: .25rem; }
 fieldset { border: 0; padding: 0; min-width: 0; }
@@ -110,10 +127,16 @@ dialog .rotulo { margin-bottom: -.4rem; }
 .placar > button { border-radius: .8rem; padding: .7rem .9rem .5rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .1rem .5rem; min-width: 0; } /* nome longo: o número desce para a linha de baixo */
 .placar span { font-weight: 700; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
 /* Sublinhado: tocar no nome mostra os integrantes */
-.placar span, .ranking span, .lideres span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .16em; padding-bottom: .12em; }
-:is(.placar, .ranking, .lideres) button { text-align: left; transition: transform .16s var(--saida); }
-:is(.placar, .ranking, .lideres) button:active { transform: scale(.97); }
+.placar span, .lideres span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .16em; padding-bottom: .12em; }
+:is(.placar, .lideres) button { text-align: left; transition: transform .16s var(--saida); }
+:is(.placar, .lideres) button:active { transform: scale(.97); }
 .placar b { margin-left: auto; font-weight: 900; font-size: 2rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.placar small { display: none; }
+.placar.vez > button { flex-direction: column; justify-content: center; gap: .3rem; padding: .9rem .7rem .7rem; text-align: center; }
+.placar.vez b { margin: 0; font-size: 3.25rem; letter-spacing: -.04em; }
+.placar.vez small { display: block; visibility: hidden; padding: .3rem .6rem .1rem; border-radius: .4rem; background: var(--preto); color: var(--branco); font-size: .85rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; line-height: 1.2; }
+.placar.vez .jogando small { visibility: visible; }
+.placar.vez:not(:has(.jogando)) small { display: none; }
 .placar.grande b { font-size: clamp(4rem, 24vw, 7rem); letter-spacing: -.04em; }
 .placar.grande b { margin-inline: auto; }
 .placar.grande span { -webkit-line-clamp: 3; }
@@ -123,15 +146,28 @@ body[data-cor="0"] .azul, body[data-cor="1"] .amarelo { box-shadow: inset 0 0 0 
 /* Passar o celular */
 .do-time { color: var(--branco); }
 body[data-cor="1"] .do-time { color: var(--preto); }
-#passar h1 { font-size: min(clamp(2.8rem, 14vw, 5rem), calc((min(100vw, 34rem) - 2rem) / (var(--letras, 1) * .62))); letter-spacing: -.035em; line-height: .95; overflow-wrap: anywhere; }
-#passar p { font-size: 1.3rem; font-weight: 600; max-width: 26rem; }
-.escolha { display: grid; gap: .4rem; font-weight: 800; font-size: 1.15rem; }
-.escolha select {
-  appearance: none; width: 100%; min-height: 3.5rem; padding: .5rem 3rem .3rem 1.1rem; border: 0; border-radius: .8rem; color: var(--preto); font: inherit; font-size: 1.25rem; text-overflow: ellipsis; cursor: pointer;
-  background: var(--branco) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2317191c' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E") right 1rem center / 1.4rem no-repeat;
-}
+#passar .rodape { background: none; }
+#passar .rodape[hidden] { display: none; }
+#passar h1 { font-size: min(clamp(2.5rem, 12vw, 4.25rem), calc((min(100vw, 34rem) - 2rem) / (var(--letras, 1) * .62))); letter-spacing: -.035em; line-height: .95; overflow-wrap: anywhere; }
+#passar p { font-size: 1.2rem; font-weight: 600; max-width: 26rem; }
+/* Quem está jogando e quem faz o quê */
+.cabeca-rodada { min-width: 0; }
+.cabeca-rodada h1 { margin-block: .1em .2em; }
+.cabeca-rodada p { font-size: 1.25rem; font-weight: 700; }
+.cabeca-rodada .sobre, .convidado .centro .cabeca-rodada .sobre { font-size: 1.05rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; }
+.papeis { background: var(--branco); color: var(--preto); border-radius: 1rem; padding: 1rem 1rem .8rem; display: grid; gap: .5rem; }
+.papeis h2 { font-size: 1.2rem; }
+.papeis ul { list-style: none; padding: 0; }
+.papeis li { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 4.4rem; padding: .5rem 0 .3rem; }
+.papeis li + li { border-top: 2px solid #d5d8dc; }
+.papeis li div { min-width: 0; overflow-wrap: anywhere; line-height: 1.2; }
+.papeis b { display: block; font-weight: 900; font-size: 1.25rem; }
+.papeis small { font-size: .95rem; font-weight: 600; }
+#passar .papeis p, .convidado .centro .papeis p { font-size: 1rem; font-weight: 600; line-height: 1.3; }
+.quem { font-weight: 800; font-size: 1.1rem; line-height: 1.2; overflow-wrap: anywhere; }
 
 /* Rodada */
+.relogio.espera { width: 9rem; height: 9rem; margin: .5rem auto 1rem; } .relogio.espera span { font-size: 3.4rem; }
 #jogo, #dica { height: 100dvh; min-height: 0; gap: .75rem; user-select: none; -webkit-user-select: none; }
 .topo { display: grid; grid-template-columns: 1fr auto; gap: .75rem; align-items: center; }
 .topo .placar { grid-template-columns: 1fr; gap: .4rem; }
@@ -237,11 +273,14 @@ dt.clara { --cor: var(--branco); --tinta: var(--preto); box-shadow: inset 0 0 0 
 .qr { width: min(100%, 15rem, 30dvh); margin: 0 auto; background: var(--branco); }
 .codigo-grande { text-align: center; font-weight: 900; font-size: 3rem; line-height: 1; letter-spacing: .12em; padding-left: .12em; }
 .lideres { list-style: none; padding: 0; display: grid; gap: .5rem; margin-bottom: .5rem; }
-#sala form { position: sticky; bottom: -1.5rem; grid-template-columns: 1fr 1fr; margin: 1rem 0 -1.5rem; padding: .75rem 0 1.5rem; background: var(--branco); } /* sempre à vista, sem rolar */
-#sala form .placa { font-size: 1.05rem; padding-inline: .6rem; }
+#sala form { position: sticky; bottom: -1.5rem; margin: 1rem 0 -1.5rem; padding: .75rem 0 1.5rem; background: var(--branco); } /* sempre à vista, sem rolar */
+#sala .acoes .placa, #turma-corpo .acoes .placa { min-height: 3.25rem; font-size: 1.05rem; }
+#sala-miolo { display: grid; gap: 1rem; } #sala-miolo p { margin: 0; font-weight: 600; } #sala-convite { display: grid; gap: .9rem; }
+#turma .qr { border-radius: 1rem; }
+.par .mini { white-space: normal; line-height: 1.15; }
 .lideres button { width: 100%; min-height: 2.75rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; border-radius: .7rem; padding: .7rem .9rem .5rem; line-height: 1.1; font-weight: 700; }
 .lideres span { overflow-wrap: anywhere; }
-.lideres b { flex: none; font-weight: 800; }
+.lideres b { flex: 1; min-width: 45%; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
 .aviso { position: absolute; z-index: 3; inset: .5rem .5rem auto; margin: auto; width: fit-content; max-width: calc(100% - 1rem); padding: .7rem 1rem .5rem; border-radius: .7rem; background: var(--preto); color: var(--branco); font-weight: 800; text-align: center; line-height: 1.15; pointer-events: none; }
 .aviso:empty { padding: 0; }
 
@@ -270,13 +309,10 @@ dt.clara { --cor: var(--branco); --tinta: var(--preto); box-shadow: inset 0 0 0 
 .papel { min-height: 5rem; border-radius: .9rem; padding: .9rem 1.2rem .7rem; font-weight: 800; font-size: 1.3rem; line-height: 1.15; text-align: left; overflow-wrap: anywhere; transition: transform .16s var(--saida); }
 .papel:active { transform: scale(.97); }
 .papel small { display: block; font-size: .95rem; font-weight: 600; }
-.ranking { list-style: none; padding: 0; display: grid; gap: .75rem; }
-.ranking button { width: 100%; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .9rem; border-radius: 1rem; padding: 1.2rem 1.2rem .9rem; }
-.ranking i { font-style: normal; font-weight: 900; font-size: 1.3rem; }
-.ranking span { font-weight: 800; font-size: clamp(1rem, 5.4vw, 1.35rem); line-height: 1.1; overflow-wrap: anywhere; }
-.ranking b { font-weight: 900; font-size: clamp(3.5rem, 18vw, 5rem); line-height: .9; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
 #botao { height: 100dvh; min-height: 0; user-select: none; -webkit-user-select: none; }
-#juizes-lista { max-height: 45dvh; overflow: auto; }
+ol[data-guia] { padding-left: 1.4rem; display: grid; gap: .7rem; margin-bottom: .9rem; }
+#camera-video { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 1rem; background: var(--preto); margin-bottom: .75rem; }
+#escolher .acoes { max-height: 45dvh; overflow: auto; }
 .gigante { flex: 1; min-height: 0; flex-direction: column; gap: 1.25rem; border-radius: 1.75rem; font-weight: 900; font-size: clamp(2.6rem, 14vw, 5rem); letter-spacing: -.03em; }
 .gigante svg { width: min(45vw, 28dvh); height: min(45vw, 28dvh); }
 /* Com a carta espelhada, o botão divide a tela com ela */
@@ -315,8 +351,7 @@ dt.clara { --cor: var(--branco); --tinta: var(--preto); box-shadow: inset 0 0 0 
   .convidado .tela { max-width: 44rem; gap: .75rem; }
   .convidado .centro { gap: .6rem; }
   .convidado .centro h1 { font-size: 2.1rem; }
-  .ranking { grid-template-columns: 1fr 1fr; }
-  #ranking .acoes { grid-auto-flow: column; grid-auto-columns: 1fr; }
+  #quem { grid-column: 2; }
   #ranking .placa { min-height: 3rem; font-size: 1rem; }
   #botao .relogio { width: 3.6rem; height: 3.6rem; } #botao .relogio span { font-size: 1.4rem; }
   #botao:has(.mesa:not([hidden])) { max-width: none; display: grid; grid-template-columns: 1fr 18rem; grid-template-rows: auto 1fr auto; }

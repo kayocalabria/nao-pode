@@ -74,3 +74,7 @@ export function dividir(lista, sorteio = Math.random) {
 }
 /** Time com menos gente; empatados, sorteia. */
 export const menorTime = ([a, b], sorteio = Math.random) => (a === b ? (sorteio() < .5 ? 0 : 1) : a < b ? 0 : 1);
+
+// ---------- Rodízio ----------
+/** Próximo a dar as dicas: quem deu há mais tempo. Quem nunca deu vem antes, na ordem de entrada. `ultima` guarda a última rodada de cada um. */
+export const proximo = (gente, ultima = {}) => gente.reduce((a, b) => ((ultima[b] ?? -1) < (ultima[a] ?? -1) ? b : a), gente[0]);

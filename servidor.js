@@ -1,5 +1,5 @@
 // Entrega os arquivos do jogo e repassa mensagens das salas. O aparelho principal é quem decide tudo;
-// aqui só ficam, em memória, o último placar, quem está na sala e quem é o juiz de cada time.
+// aqui só ficam, em memória, o último placar, quem está na sala e quem fiscaliza por cada time (o juiz, no código).
 // shortcut: salas em memória de um processo só; se o servidor reiniciar, o aparelho principal recria a sala sozinho.
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
@@ -15,7 +15,7 @@ const PUBLICO = /^\/(cartas\/[a-z]+\.txt|fontes\/[a-z-]+\.woff2|[a-z0-9-]+\.(htm
 const COMANDOS = { juiz: ['naopode', 'desfazer', 'pular', 'negar', 'trocar'], dicador: ['comecar', 'acertou', 'naopode', 'pular', 'desfazer', 'pausar', 'continuar'] };
 // Número público de cada celular: sai do id, para continuar o mesmo se a conexão cair ou o servidor reiniciar.
 const numeroDe = (id) => createHash('sha256').update(id).digest().readUIntBE(0, 6);
-const MAX_SALAS = 500, MAX_CONVIDADOS = 60, VALIDADE = 60 * 60 * 1000;
+const MAX_SALAS = 500, MAX_CONVIDADOS = 60, VALIDADE = 60 * 60 * 1000, TOLERANCIA = 8000;
 
 // Com SITE, este servidor cuida só da sala: o jogo está em outro endereço e quem abrir o antigo é levado para lá.
 // Quem já tinha o jogo salvo no aparelho abriria a cópia antiga para sempre; este sw.js apaga a cópia e recarrega.
@@ -23,8 +23,9 @@ const DESPEDIDA = `self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((n) => Promise.all(n.map((x) => caches.delete(x))))
   .then(() => self.registration.unregister()).then(() => self.clients.matchAll({ type: 'window' })).then((c) => c.forEach((x) => x.navigate(x.url)))));`;
 
-export function criarServidor(SITE = process.env.SITE) {
+export function criarServidor(SITE = process.env.SITE, tolerancia = TOLERANCIA) {
   // codigo -> { chave, estado, host, visto, convidados: Map(resposta, id), pessoas: Map(id, { n, nome, time }), juizes: [id, id],
+  //   postos: [bool, bool] diz se o posto foi preenchido sozinho (quem o tinha pode retomar),
   //   sorteados: Map(id, { nome, time }) } guarda o time de quem apagou a tela, para o sorteio seguinte continuar equilibrado.
   // O id é o segredo de cada celular; para os outros só vai o número n.
   const salas = new Map();
@@ -33,6 +34,20 @@ export function criarServidor(SITE = process.env.SITE) {
   const juizes = (s) => s.juizes.map((id) => { const p = s.pessoas.get(id); return p ? { n: p.n, nome: p.nome, presente: naSala(s, id) } : null; });
   const daDicas = (s, p) => p.n === s.estado.dicador && p.time === s.estado.time;
   const presentes = (s) => [...s.pessoas].filter(([id]) => naSala(s, id)).map(([, p]) => p);
+  // Quem entra primeiro fiscaliza pelo time; se cair, o posto passa sozinho. No time de quem joga com o aparelho principal, vago é dele.
+  function preencher(s) {
+    let mudou = false;
+    for (const t of [0, 1]) {
+      const atual = s.juizes[t];
+      if (atual && naSala(s, atual)) continue;
+      const [novo] = [...s.pessoas].find(([id, p]) => p.time === t && naSala(s, id)) ?? [];
+      if (s.estado.principal?.time === t) { if (!atual) continue; s.juizes[t] = null; } else if (novo) { s.juizes[t] = novo; s.postos[t] = true; } else continue;
+      if (atual) s.pessoas.delete(atual);
+      mudou = true;
+    }
+    return mudou;
+  }
+  const vago = (s) => s.juizes.some((id) => !id);
   function sortearTime(s) {
     const lista = Array.isArray(s.estado.lista) ? s.estado.lista : [], naLista = new Set(lista.map((l) => l?.nome));
     const todos = [...lista, ...[...s.sorteados.values(), s.estado.principal].filter((p) => p && !naLista.has(p.nome))];
@@ -47,6 +62,7 @@ export function criarServidor(SITE = process.env.SITE) {
     }
   }
   function avisarTodos(s) {
+    if (vago(s)) preencher(s);
     avisarConvidados(s);
     if (s.host) enviar(s.host, { tipo: 'presenca', juizes: juizes(s), pessoas: presentes(s), total: new Set(s.convidados.values()).size });
   }
@@ -83,6 +99,8 @@ export function criarServidor(SITE = process.env.SITE) {
       // Quem sai some da lista; o juiz fica guardado, para voltar ao posto se só a tela apagou.
       if (!naSala(s, id) && !s.juizes.includes(id)) s.pessoas.delete(id);
       avisarTodos(s);
+      // A tela pode só ter apagado: espera um pouco antes de passar o posto.
+      if (s.juizes.includes(id)) setTimeout(() => { if (salas.get(codigo) === s && preencher(s)) avisarTodos(s); }, tolerancia).unref();
     });
     avisarTodos(s);
   }
@@ -99,10 +117,10 @@ export function criarServidor(SITE = process.env.SITE) {
       if (s && s.chave !== chave) return fim(409); // código já usado por outra partida
       if (!s) {
         if (salas.size >= MAX_SALAS) return fim(503);
-        salas.set(codigo, s = { chave, host: null, convidados: new Map(), pessoas: new Map(), juizes: [null, null], sorteados: new Map() });
+        salas.set(codigo, s = { chave, host: null, convidados: new Map(), pessoas: new Map(), juizes: [null, null], postos: [false, false], sorteados: new Map() });
       }
       s.estado = estado; s.visto = Date.now();
-      avisarConvidados(s);
+      if (vago(s) && preencher(s)) avisarTodos(s); else avisarConvidados(s);
       return fim(200, { rede: enderecoNaRede(req) });
     }
     const s = salas.get(codigo);
@@ -124,6 +142,10 @@ export function criarServidor(SITE = process.env.SITE) {
       return fim(204);
     }
     const pedido = await corpo(req), { id } = pedido;
+    if (acao === 'juiz' && chave !== undefined) { // o aparelho principal troca quem fiscaliza, de qualquer time
+      if (s.chave !== chave) return fim(403);
+      return fim(passarPosto(s, pedido.time, pedido.para));
+    }
     if (typeof id !== 'string' || !naSala(s, id)) return fim(403);
     if (acao === 'entrar') {
       const { nome, juiz } = pedido;
@@ -136,29 +158,16 @@ export function criarServidor(SITE = process.env.SITE) {
       s.pessoas.set(id, p);
       s.sorteados.set(id, { nome: p.nome, time });
       if (s.sorteados.size > 200) s.sorteados.delete(s.sorteados.keys().next().value);
-      if (juiz === true && !s.juizes[time]) s.juizes[time] = id; // o servidor reiniciou: o juiz retoma o posto
+      if (juiz === true && (!s.juizes[time] || s.postos[time])) { s.juizes[time] = id; s.postos[time] = false; } // caiu ou o servidor reiniciou: retoma o posto
       avisarTodos(s);
       return fim(204);
     }
     const pessoa = s.pessoas.get(id);
     if (!pessoa) return fim(403);
     const { time } = pessoa, atual = s.juizes[time];
-    if (acao === 'juiz' && pedido.para === null) { // devolve o posto a quem joga no aparelho principal: vago, é dele
-      if (atual !== id) return fim(403);
-      if (s.estado.principal?.time !== time) return fim(404);
-      s.juizes[time] = null;
-      avisarTodos(s);
-      return fim(204);
-    }
-    if (acao === 'juiz') {
-      const [novo] = pedido.para === undefined ? [id] : [...s.pessoas].find(([, p]) => p.n === pedido.para && p.time === time) ?? [];
-      if (!novo || !naSala(s, novo)) return fim(404);
-      if (atual !== id && atual && naSala(s, atual)) return fim(403); // só o próprio juiz passa o posto; vago ou ausente, o time assume
-      if (atual !== id && novo !== id) return fim(403);
-      s.juizes[time] = novo;
-      if (atual && !naSala(s, atual)) s.pessoas.delete(atual);
-      avisarTodos(s);
-      return fim(204);
+    if (acao === 'juiz') { // antes da rodada, qualquer um do time troca; durante, só quem fiscaliza, para ninguém tomar o botão no meio da jogada
+      if (atual !== id && ['jogo', 'pausa'].includes(s.estado.fase)) return fim(403);
+      return fim(passarPosto(s, time, pedido.para));
     }
     const { tipo, numero, para, carta, res: resultado } = pedido;
     if (tipo === 'dicador' ? para !== null && !Number.isInteger(para) : ![...COMANDOS.juiz, ...COMANDOS.dicador].includes(tipo)) return fim(400);
@@ -169,6 +178,16 @@ export function criarServidor(SITE = process.env.SITE) {
     if (!s.host) return fim(409);
     enviar(s.host, { tipo, time, numero, n: pessoa.n, para, ...(tipo === 'trocar' && { carta, res: resultado }) });
     fim(204);
+  }
+
+  /** para: número de alguém do time, ou null para quem joga com o aparelho principal. Devolve o status da resposta. */
+  function passarPosto(s, time, para) {
+    const [novo] = [...s.pessoas].find(([id, p]) => p.n === para && p.time === time && naSala(s, id)) ?? [];
+    if (para === null ? s.estado.principal?.time !== time : !novo) return 404;
+    s.juizes[time] = novo ?? null;
+    s.postos[time] = false;
+    avisarTodos(s);
+    return 204;
   }
 
   async function arquivo(req, res, caminho) {
