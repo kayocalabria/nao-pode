@@ -1,10 +1,10 @@
-import { TEMAS, TEMPO, METAS, lerMeta, emPontos, normal, lerCartas, montarBaralho, placar, terminou, pontosDaRodada, oQueFalta, nomesDe, dividir, menorTime, proximo } from './jogo.js';
+import { TEMAS, TEMPO, METAS, lerMeta, emPontos, normal, lerCartas, montarBaralho, placar, terminou, pontosDaRodada, oQueFalta, fimDaVez, nomesDe, dividir, menorTime, proximo } from './jogo.js';
 import { sala, configurar, abrir, fechar, publicar, mandarTimes, mandarFiscal } from './sala.js';
 import { qr } from './qr.js';
-import { pintarCarta, despedir, ajustar, icone, el, RES, nomeRes, pintarResultado, linhaCarta, titulo } from './carta.js';
+import { pintarCarta, despedir, ajustar, cortina, fecharCortina, icone, el, RES, nomeRes, pintarResultado, linhaCarta, titulo } from './carta.js';
 import { reta, FINAL } from './alerta.js';
 import { abrirJanela, abrirTime, integrantes, listaDoTime } from './janelas.js';
-import { pintarTimes, pintarPapeis, escolherPessoa } from './papeis.js';
+import { pintarTimes, pintarPapeis, pintarDoca, escolherPessoa } from './papeis.js';
 import { acordar, pintarEspera } from './espera.js';
 import { som, ligarAudio, tocar } from './som.js';
 
@@ -57,6 +57,7 @@ async function manterAcesa(sim) {
 let mudouTela = 0;
 function mostrar(tela, cor = '') {
   if (document.body.dataset.tela !== tela) mudouTela = performance.now();
+  if (tela !== 'resumo') fecharCortina();
   for (const s of document.querySelectorAll('.tela')) s.hidden = s.id !== tela;
   document.body.dataset.tela = tela;
   document.body.dataset.cor = cor;
@@ -327,20 +328,23 @@ function trocarFiscal() {
     if (!await mandarFiscal(time, p.n)) $('passar-texto').textContent = `Não deu para passar para ${p.nome}. Tente de novo.`;
   });
 }
+const quemDicas = (time) => dicadorDe(time) ?? (eu?.time === time ? eu : daLista(time)); // null: o jogo não sabe o nome
 function pintarPassar() {
-  const time = daVez(), rival = 1 - time, d = dicadorDe(time), porNome = !!(listados(0).length || listados(1).length), quem = d ?? (eu?.time === time ? eu : daLista(time)), fiscal = porNome ? daLista(rival, partida.fiscal) : fiscalDe(rival), emSala = sala.situacao === 'aberta' && !!(eu || sala.pessoas.length);
-  $('passar-rodada').textContent = `Rodada ${partida.rodadas.length + 1}`;
+  const time = daVez(), rival = 1 - time, d = dicadorDe(time), porNome = !!(listados(0).length || listados(1).length), quem = quemDicas(time), fiscal = porNome ? daLista(rival, partida.fiscal) : fiscalDe(rival), emSala = sala.situacao === 'aberta' && !!(eu || sala.pessoas.length);
+  $('passar-rodada').textContent = `Rodada ${partida.rodadas.length + 1}: é a vez do`;
   titulo($('passar-titulo'), partida.times[time]);
-  $('passar-quem').textContent = quem ? `${quem.nome} vai dar as dicas` : 'vai dar as dicas';
+  $('passar-quem').textContent = d || quem === eu && eu ? `${quem.nome} vai dar as dicas` : `Entregue o aparelho para ${quem?.nome ?? 'quem vai dar as dicas'}`;
   const temOutro = (t) => (porNome ? listados(t).length > 1 : doTime(t).length);
   $('passar-papeis').hidden = !emSala && !porNome;
   if (emSala || porNome) pintarPapeis($('passar-papeis'), { nome: quem?.nome, time: partida.times[time], trocar: temOutro(time) && trocarDicas },
     { nome: fiscal?.nome, time: partida.times[rival], trocar: temOutro(rival) && trocarFiscal });
   const falta = fiscal?.n ? '' : !eu ? ` Este aparelho fiscaliza: deixe com alguém do ${partida.times[rival]}.` : eu.time === time ? ` Falta alguém do ${partida.times[rival]} na sala para fiscalizar.` : ` ${eu.nome}, você fiscaliza por aqui.`;
   $('passar-texto').textContent = d ? `${d.nome} começa a rodada no próprio aparelho.${falta}`
-    : porNome ? `Entregue o aparelho para ${quem?.nome ?? 'quem vai dar as dicas'}. ${fiscal?.nome ?? `Alguém do ${partida.times[rival]}`} fica ao lado e acompanha a carta. São ${partida.tempo} segundos.`
-    : `${quem ? 'A carta aparece neste aparelho.' : 'Entregue o aparelho para quem vai dar as dicas.'} São ${partida.tempo} segundos.${emSala ? '' : ` Alguém do ${partida.times[rival]} fica ao lado, acompanha a carta e aperta “Não pode!” se ouvir uma palavra proibida.`}`;
-  $('pronto').parentElement.hidden = !!d;
+    : porNome ? `${fiscal?.nome ?? `Alguém do ${partida.times[rival]}`} fica ao lado e acompanha a carta. São ${partida.tempo} segundos.`
+    : `A carta aparece neste aparelho. São ${partida.tempo} segundos.${emSala ? '' : ` Alguém do ${partida.times[rival]} fica ao lado, acompanha a carta e aperta “Não pode!” se ouvir uma palavra proibida.`}`;
+  $('pronto').hidden = !!d;
+  $('passar-espera').hidden = !d;
+  $('passar-espera').textContent = d ? `Esperando ${d.nome} começar` : '';
 }
 function passar() {
   partida.passando = true;
@@ -355,7 +359,7 @@ function passar() {
 async function comecarRodada() {
   ligarAudio();
   try { await carregando; } catch { return; }
-  if (document.body.dataset.tela !== 'passar') return; // dois toques em "Estou pronto"
+  if (document.body.dataset.tela !== 'passar') return; // dois toques em "Começar a rodada"
   rodada = { time: daVez(), cartas: [] };
   dicador = dicadorDe(rodada.time);
   // Decidido uma vez por rodada: se o juiz cair no meio, a carta não pode surgir aqui na frente de quem adivinha.
@@ -520,6 +524,8 @@ function acabou() {
   fiscalAqui = false;
   salvar();
   resumo();
+  const { tempo } = partida.rodadas.at(-1);
+  cortina(tempo, partida.times[time], time);
 }
 
 // ---------- Resumo ----------
@@ -558,8 +564,8 @@ function pintarTrocas() {
 const seSemTrocas = (acao) => () => (trocas.length ? $('trocas').scrollIntoView({ block: 'center' }) : acao());
 function resumo() {
   const ultima = partida.rodadas.at(-1);
-  $('resumo-titulo').textContent = ultima.tempo ? 'Tempo!' : 'Fim da rodada';
-  $('resumo-rodada').textContent = `Rodada ${partida.rodadas.length}, ${partida.times[ultima.time]}`;
+  $('resumo-titulo').textContent = fimDaVez(ultima, partida.times);
+  $('resumo-rodada').textContent = `Fim da rodada ${partida.rodadas.length}`;
   partida.passando = false;
   salvar();
   $('resumo-cartas').replaceChildren(...ultima.cartas.map((c, i) => {
@@ -573,7 +579,7 @@ function resumo() {
     };
     pintar();
     repintar[i] = pintar;
-    return linhaCarta(c, b);
+    return linhaCarta(c, b, { aberta: c.res === 'naopode' }); // a falta é o que costuma dar discussão
   }));
   atualizarSeguir();
   mostrar('resumo');
@@ -585,8 +591,13 @@ function atualizarSeguir() {
   $('resumo-falta').textContent = oQueFalta(partida.rodadas, partida.meta, partida.times);
   $('encerrar').hidden = acabouTudo || !!trocas.length;
   pintarTrocas();
-  $('seguir').textContent = trocas.length ? 'Ver pedido' : acabouTudo ? 'Ver resultado' : 'Próxima rodada';
+  pintarSeguir();
   publicar();
+}
+function pintarSeguir() {
+  const time = daVez(), quem = quemDicas(time);
+  pintarDoca($('resumo-doca'), terminou(partida.rodadas, partida.meta) ? { sobre: 'Última rodada', nome: 'A partida acabou', botao: trocas.length ? 'Ver pedido de troca' : 'Ver resultado' }
+    : { time, sobre: 'Agora é a vez do', nome: partida.times[time], quem: quem ? `${quem.nome} dá as dicas` : '', botao: trocas.length ? 'Ver pedido de troca' : 'Revisamos, passar a vez' });
 }
 
 // ---------- Fim ----------
@@ -617,7 +628,7 @@ function estado() {
   const historico = ultima ? { time: ultima.time, tempo: ultima.tempo, cartas: ultima.cartas.map(({ resposta, proibidas, res }) => ({ resposta, proibidas, res })) } : undefined;
   const quem = fase === 'passar' ? dicadorDe(daVez()) : dicador;
   const n = partida?.rodadas.length;
-  return { fase, ...parada, rodada: fase === 'resumo' ? n : ['passar', 'jogo', 'pausa'].includes(fase) ? n + 1 : undefined, historico, trocas: fase === 'resumo' ? trocas.map(({ carta, res, time }) => ({ carta, res, time })) : [], dicador: quem?.n, podePular: !!partida?.pular, volta: !!rodada?.cartas.length, carta: fase === 'jogo' ? { resposta: atual.resposta, proibidas: atual.proibidas } : undefined, time: r ? r.time : (partida?.rodadas.length ?? 0) % 2, principal: eu ?? undefined, formacao: modo(), lista: modo() === 'nomes' ? config.lista : undefined, numero, pedido: fase === 'jogo' && pedido, duracao: (partida?.tempo ?? 0) * 1000, desfazer: !!rodada && marcadaPeloJuiz(rodada) >= 0,
+  return { fase, ...parada, rodada: fase === 'resumo' ? n : ['passar', 'jogo', 'pausa'].includes(fase) ? n + 1 : undefined, historico, trocas: fase === 'resumo' ? trocas.map(({ carta, res, time }) => ({ carta, res, time })) : [], dicador: quem?.n, segue: fase !== 'resumo' ? undefined : terminou(partida.rodadas, partida.meta) ? { fim: true } : { n: dicadorDe(daVez())?.n ?? null }, podePular: !!partida?.pular, volta: !!rodada?.cartas.length, carta: fase === 'jogo' ? { resposta: atual.resposta, proibidas: atual.proibidas } : undefined, time: r ? r.time : (partida?.rodadas.length ?? 0) % 2, principal: eu ?? undefined, formacao: modo(), lista: modo() === 'nomes' ? config.lista : undefined, numero, pedido: fase === 'jogo' && pedido, duracao: (partida?.tempo ?? 0) * 1000, desfazer: !!rodada && marcadaPeloJuiz(rodada) >= 0,
     restante: Math.round(fase === 'jogo' ? restante - (performance.now() - marca) : restante ?? 0) };
 }
 let apagarAviso;
@@ -641,7 +652,11 @@ function negarPulo() {
 }
 function comando(m) {
   const { tipo, time, numero: carta, n, para } = m;
-  if (tipo === 'trocar') { if (document.body.dataset.tela === 'resumo') pedirTroca(m); return; }
+  if (document.body.dataset.tela === 'resumo') {
+    if (tipo === 'trocar') pedirTroca(m);
+    if (tipo === 'seguir' && carta === numero && n === dicadorDe(daVez())?.n && !trocas.length && !terminou(partida.rodadas, partida.meta)) passar();
+    return;
+  }
   if (document.body.dataset.tela === 'passar' && time === daVez()) {
     if (tipo === 'dicador' && (para === null || doTime(time).some((p) => p.n === para))) escolherDicador(time, para);
     if (tipo === 'comecar' && dicadorDe(time)?.n === n) {
@@ -677,6 +692,7 @@ function pintarSala() {
   if (rodada && pedido && !fiscalAqui && !juizAdversario()) { pedir(false); avisar('Quem fiscaliza saiu da sala. Toque em Pular de novo.'); publicar(); }
   if (rodada) pintarControles();
   if (document.body.dataset.tela === 'passar') { pintarPassar(); publicar(); }
+  if (document.body.dataset.tela === 'resumo') { pintarSeguir(); publicar(); }
   if ($('formacao').open) pintarFormacao($('formacao-texto').textContent); // alguém entrou ou saiu
   for (const b of document.querySelectorAll('[data-sala]')) b.textContent = codigo ? `Sala ${codigo}` : 'Usar mais aparelhos';
   if (codigo) guardado.gravar('np-sala', { codigo, chave: sala.chave, eu, perguntei }); else guardado.gravar('np-sala', null);

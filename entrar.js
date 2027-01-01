@@ -1,12 +1,12 @@
 // Aparelho do convidado: placar e cronômetro para todos; carta e controles para quem dá as dicas; espelho da carta e botão "Não pode!" para quem fiscaliza (o juiz, no código).
 import { reta, FINAL } from './alerta.js';
-import { pintarCarta, despedir, ajustar, el, RES, nomeRes, pintarResultado, linhaCarta, titulo } from './carta.js';
+import { pintarCarta, despedir, ajustar, cortina, fecharCortina, el, RES, nomeRes, pintarResultado, linhaCarta, titulo } from './carta.js';
 import { abrirJanela, abrirTime } from './janelas.js';
 import { SERVIDOR } from './endereco.js';
-import { pintarTimes, pintarPapeis, escolherPessoa } from './papeis.js';
+import { pintarTimes, pintarPapeis, pintarDoca, escolherPessoa } from './papeis.js';
 import { acordar, pintarEspera } from './espera.js';
 import { codigoDe, temCamera, ler } from './leitor.js';
-import { pontosDaRodada } from './jogo.js';
+import { pontosDaRodada, fimDaVez } from './jogo.js';
 import { som, ligarAudio, tocar, somDaMudanca } from './som.js';
 
 const $ = (id) => document.getElementById(id);
@@ -26,6 +26,7 @@ const eu = {
 let e = null, chegou = 0, fonte, bloqueio = 0, troca = 0, espera, conectado = false, entrando = false;
 const vibrar = (p) => eu.som && navigator.vibrate?.(p);
 
+let faseNova = 0; // o segundo toque de um toque duplo cairia no botão da fase seguinte, que fica no mesmo lugar
 let tentativa = 0;
 // O id é o segredo deste aparelho: vai no corpo do pedido e volta um passe que abre uma conexão só.
 async function conectar() {
@@ -45,6 +46,7 @@ async function conectar() {
   f.onmessage = (ev) => {
     const novo = JSON.parse(ev.data), antes = e;
     e = novo; chegou = performance.now();
+    if (antes?.fase !== e.fase) faseNova = chegou;
     if (['encerrada', 'repetida'].includes(e.fase)) f.close(); // sem isto, a reconexão trocaria o aviso por "não achei a sala" ou tomaria a vez da outra aba
     if (FORA.includes(e.fase)) return pintar();
     if (e.eu === null && (typeof eu.time === 'number' || eu.time === 'sorteio')) entrar(); // o servidor reiniciou ou a tela apagou: volta para o time
@@ -74,6 +76,7 @@ async function conectar() {
       }
     }
     pintar();
+    if (['jogo', 'pausa'].includes(antes?.fase) && e.fase === 'resumo' && e.historico && eu.time !== null && eu.time !== 'sorteio') cortina(e.historico.tempo, e.times[e.historico.time], e.historico.time);
   };
   f.onerror = () => { f.close(); if (f === fonte) caiu(deNovo); };
 }
@@ -155,6 +158,7 @@ function trocarCarta(mesa) {
 addEventListener('resize', () => { if (cartaNaTela) ajustar($(document.body.dataset.tela === 'dica' ? 'mesa-dica' : 'mesa')); });
 function pintar() {
   pintarRelogio();
+  if (e.fase !== 'resumo') fecharCortina();
   if (FORA.includes(e.fase)) {
     for (const d of todos('dialog[open]')) d.close();
     $('codigo-texto').textContent = {
@@ -201,24 +205,39 @@ function pintar() {
 
   const [a, b] = pontos, frente = a === b ? null : a > b ? 0 : 1, valendo = ['passar', 'jogo', 'pausa'].includes(fase);
   const sou = souDicador(), adivinha = jogador && time === eu.time && !sou, quem = quemDica(), rival = 1 - time, fiscal = fiscalDe(rival), rodada = e.rodada ?? '';
-  $('ranking-sobre').textContent = valendo ? `Rodada ${rodada}${adivinha && fase === 'jogo' ? `, ${times[time]}` : ''}` : { resumo: `${e.historico?.tempo ? 'Tempo! ' : ''}Fim da rodada ${rodada}`, fim: 'Fim da partida' }[fase] ?? `Sala ${codigo}`;
-  titulo($('ranking-titulo'), adivinha && fase === 'jogo' ? 'Adivinhe!' : valendo ? times[time] : fase === 'espera' ? 'Aguardando começar' : fase === 'fim' ? (frente === null ? 'Deu empate' : `Vitória: ${times[frente]}`)
+  $('ranking-sobre').textContent = valendo ? `Rodada ${rodada}${adivinha && fase === 'jogo' ? `, ${times[time]}` : ''}` : { resumo: `Fim da rodada ${rodada}`, fim: 'Fim da partida' }[fase] ?? `Sala ${codigo}`;
+  titulo($('ranking-titulo'), adivinha && fase === 'jogo' ? 'Adivinhe!' : valendo ? times[time] : fase === 'espera' ? 'Aguardando começar' : fase === 'resumo' && e.historico ? fimDaVez(e.historico, times) : fase === 'fim' ? (frente === null ? 'Deu empate' : `Vitória: ${times[frente]}`)
     : frente === null ? (a ? 'Tudo empatado' : 'Zero a zero') : `${times[frente]} na frente`);
   const faz = { passar: ['Você vai dar as dicas', 'vai dar as dicas'], jogo: ['Você está dando as dicas agora', 'está dando as dicas agora'] }[fase];
   $('ranking-quem').textContent = fase === 'pausa' ? 'Rodada pausada' : fase === 'resumo' && e.historico ? pontosDaRodada(e.historico, times) : fase === 'espera' ? 'A partida começa no aparelho de quem abriu a sala.' : !faz ? '' : sou ? faz[0] : `${quem ? `${quem.nome} ` : ''}${faz[1]}`;
   pintarTimes($('ranking-placar'), { times, pontos, jogando: valendo ? time : undefined }, (i) => abrirTime(e, i));
-  $('pronto').hidden = !sou || !['passar', 'pausa'].includes(fase);
-  $('pronto').textContent = fase === 'pausa' ? 'Continuar' : 'Estou pronto';
+  $('ranking').dataset.fase = fase;
+  $('ranking-placar').classList.toggle('vez', fase !== 'resumo'); // na revisão, o espaço é das palavras
+  const doca = oQueVem();
+  if (doca) pintarDoca($('doca'), doca); else $('doca').hidden = true;
   $('ranking-papeis').hidden = fase !== 'passar';
   if (fase === 'passar') pintarPapeis($('ranking-papeis'), { nome: quem?.nome, time: times[time], trocar: time === eu.time && trocarDicas }, { nome: fiscal?.nome, time: times[rival], trocar: rival === eu.time && trocarFiscal });
   const meu = jogador ? fiscalDe(eu.time) : null;
-  $('ranking-fiscal').textContent = fase === 'jogo' ? (fiscal ? `${fiscal.nome} (${times[rival]}) está de olho` : '') : fase === 'passar' ? (adivinha ? 'Prepare-se: você vai adivinhar.' : '') : !meu ? ''
+  $('ranking-fiscal').textContent = fase === 'jogo' ? (fiscal ? `${fiscal.nome} (${times[rival]}) está de olho` : '') : fase === 'passar' ? (adivinha ? 'Prepare-se: você vai adivinhar.' : '') : !meu || fase === 'resumo' ? ''
     : eu.juiz ? 'Você fiscaliza quando o outro time joga.' : `Quem fiscaliza pelo seu time: ${meu.nome}`;
-  $('ranking-time').textContent = jogador ? `${eu.nome}, seu time: ${times[eu.time]}` : '';
+  $('ranking-time').textContent = jogador && fase !== 'resumo' ? `${eu.nome}, seu time: ${times[eu.time]}` : '';
   pintarHistorico(jogador);
   $('trocar').hidden = jogador && e.formacao === 'sorteio';
   $('trocar').textContent = !jogador ? 'Entrar em um time' : e.formacao === 'nomes' ? 'Trocar de nome' : 'Trocar de time';
   mostrar('ranking');
+}
+
+// O que aparece no pé da tela entre uma rodada e outra: o botão de quem pode seguir; para os outros, por quem se espera.
+function oQueVem() {
+  const { fase, time, times, segue } = e, dono = e.principal?.nome ?? 'o aparelho principal';
+  if (fase === 'pausa') return souDicador() ? { time, botao: 'Continuar' } : null;
+  if (fase === 'passar') return souDicador() ? { time, botao: 'Começar a rodada' } : { time, espera: `Esperando ${quemDica()?.nome ?? 'quem vai dar as dicas'} começar` };
+  if (fase !== 'resumo' || !segue) return null;
+  const pedido = e.trocas.length && `Esperando ${dono} responder ao pedido de troca`;
+  if (segue.fim) return { sobre: 'Última rodada', nome: 'A partida acabou', espera: pedido || `Esperando ${dono} mostrar o resultado` };
+  const vez = 1 - time, quem = segue.n === null ? chefeDe(vez) : pessoaDe(segue.n), sou = segue.n !== null && segue.n === e.eu;
+  return { time: vez, sobre: 'Agora é a vez do', nome: times[vez], quem: sou ? 'Você dá as dicas' : quem ? `${quem.nome} dá as dicas` : '',
+    botao: sou && !pedido ? 'Revisamos, passar a vez' : '', espera: pedido || (sou ? '' : `Esperando ${segue.n !== null && quem ? `${quem.nome} ou ` : ''}${dono} passar a vez`) };
 }
 
 // ---------- Entrada conforme a formação dos times ----------
@@ -249,12 +268,12 @@ function pintarHistorico(jogador) {
   const h = jogador ? e.historico : null, lider = eu.juiz && e.fase === 'resumo';
   $('historico').hidden = !h;
   if (!h) { historicoNaTela = ''; return; }
-  if (rodadaAberta !== e.numero) { rodadaAberta = e.numero; abertas = new Set(); }
+  if (rodadaAberta !== e.numero) { rodadaAberta = e.numero; abertas = new Set(h.cartas.flatMap((c, i) => (c.res === 'naopode' ? [i] : []))); }
   const chave = JSON.stringify([h, e.trocas, lider, e.podePular, e.times, e.numero]);
   if (chave === historicoNaTela) return; // não redesenha embaixo do dedo
   historicoNaTela = chave;
   $('historico-titulo').textContent = `Palavras da rodada: ${e.times[h.time]}`;
-  $('historico-dica').textContent = `Toque na palavra para ver as proibidas${lider ? ' ou pedir para trocar o resultado' : ''}.`;
+  $('historico-dica').textContent = `Toque na palavra para ver as proibidas.${lider ? ' Resultado errado? Toque na palavra e peça a troca.' : ''}`;
   $('historico-lista').replaceChildren(...h.cartas.map((c, i) => {
     const res = el('span', { className: 'res' }), pedida = e.trocas.find((t) => t.carta === i && t.time === eu.time);
     pintarResultado(res, c.res, e.podePular);
@@ -284,7 +303,7 @@ function trocarFiscal() {
 }
 for (const b of todos('[data-alterar]')) b.onclick = trocarFiscal;
 const pessoaDe = (n) => e.pessoas.find((p) => p.n === n);
-$('pronto').onclick = () => comando(e.fase === 'pausa' ? 'continuar' : 'comecar');
+$('pronto').onclick = () => { if (performance.now() - faseNova >= 500) comando({ pausa: 'continuar', passar: 'comecar', resumo: 'seguir' }[e.fase]); };
 for (const b of todos('[data-dica]')) {
   b.onclick = () => {
     if (b.getAttribute('aria-disabled') === 'true' || (b.dataset.dica !== 'pausar' && performance.now() - cartaNova < 350)) return;

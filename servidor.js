@@ -38,6 +38,7 @@ export function criarServidor(SITE = process.env.SITE, tolerancia = TOLERANCIA) 
   const naSala = (s, id) => [...s.convidados.values()].includes(id);
   const juizes = (s) => s.juizes.map((id) => { const p = s.pessoas.get(id); return p ? { n: p.n, nome: p.nome, presente: naSala(s, id) } : null; });
   const daDicas = (s, p) => p.n === s.estado.dicador && p.time === s.estado.time;
+  const proximoDicador = (s, p) => s.estado.fase === 'resumo' && Number.isInteger(s.estado.segue?.n) && p.n === s.estado.segue.n; // na revisão, também pode passar a vez
   const presentes = (s) => [...s.pessoas].filter(([id]) => naSala(s, id)).map(([, p]) => p);
   // Quem entra primeiro fiscaliza pelo time; se cair, o posto passa sozinho. No time de quem joga com o aparelho principal, vago é dele.
   // Sem `caiu`, só ocupa posto vazio: a tela de quem fiscaliza pode ter apagado por um instante.
@@ -207,11 +208,11 @@ export function criarServidor(SITE = process.env.SITE, tolerancia = TOLERANCIA) 
       return fim(passarPosto(s, time, pedido.para));
     }
     const { tipo, numero, para, carta, res: resultado } = pedido;
-    if (tipo === 'dicador' ? para !== null && !Number.isInteger(para) : ![...COMANDOS.juiz, ...COMANDOS.dicador].includes(tipo)) return fim(400);
+    if (tipo === 'dicador' ? para !== null && !Number.isInteger(para) : ![...COMANDOS.juiz, ...COMANDOS.dicador, 'seguir'].includes(tipo)) return fim(400);
     if (!Number.isInteger(numero)) return fim(400);
     if (tipo === 'trocar' && (!Number.isInteger(carta) || !['acertou', 'naopode', 'pulou'].includes(resultado))) return fim(400);
     // Qualquer um do time escolhe quem dá as dicas; o resto é só do dicador da vez ou do juiz.
-    if (tipo !== 'dicador' && !(daDicas(s, pessoa) ? COMANDOS.dicador : atual === id ? COMANDOS.juiz : []).includes(tipo)) return fim(403);
+    if (tipo === 'seguir' ? !proximoDicador(s, pessoa) : tipo !== 'dicador' && !(daDicas(s, pessoa) ? COMANDOS.dicador : atual === id ? COMANDOS.juiz : []).includes(tipo)) return fim(403);
     if (!s.host) return fim(409);
     enviar(s.host, { tipo, time, numero, n: pessoa.n, para, ...(tipo === 'trocar' && { carta, res: resultado }) });
     fim(204);

@@ -40,7 +40,7 @@ after(async () => {
 });
 
 /** Um aparelho novo, com a própria memória. */
-async function aparelho(caminho = '', { largura = 375, altura = 812, config } = {}) {
+async function aparelho(caminho = '', { largura = 375, altura = 812, config, partida } = {}) {
   const { browserContextId } = await mandar('Target.createBrowserContext');
   const { targetId } = await mandar('Target.createTarget', { url: 'about:blank', browserContextId });
   const { sessionId } = await mandar('Target.attachToTarget', { targetId, flatten: true });
@@ -48,6 +48,7 @@ async function aparelho(caminho = '', { largura = 375, altura = 812, config } = 
   ouvintes.set(sessionId, ({ method, params }) => { if (method === 'Runtime.exceptionThrown') erros.push(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text); });
   await Promise.all([cdp('Runtime.enable'), cdp('Page.enable'), cdp('Emulation.setFocusEmulationEnabled', { enabled: true }), cdp('Emulation.setDeviceMetricsOverride', { width: largura, height: altura, deviceScaleFactor: 1, mobile: true })]);
   if (config) await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `localStorage.setItem('np-config', ${JSON.stringify(JSON.stringify(config))})` });
+  if (partida) await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `localStorage.setItem('np-partida', ${JSON.stringify(JSON.stringify(partida))})` });
   await cdp('Page.navigate', { url: base + caminho });
   async function ver(codigo) {
     const r = await cdp('Runtime.evaluate', { expression: codigo, returnByValue: true, awaitPromise: true });
@@ -74,6 +75,7 @@ async function aparelho(caminho = '', { largura = 375, altura = 812, config } = 
       for (const fim = Date.now() + 8000; ;) {
         const p = await ver(`(() => { const b = document.querySelector(${JSON.stringify(s)}); if (!b || b.disabled) return null;
           let r = b.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) { b.scrollIntoView({ block: 'center' }); r = b.getBoundingClientRect(); }
+          if (!b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))) { b.scrollIntoView({ block: 'center' }); r = b.getBoundingClientRect(); } // atrás do bloco do pé da tela: rola, como uma pessoa faria
           const x = r.x + r.width / 2, y = r.y + r.height / 2; return b.contains(document.elementFromPoint(x, y)) ? [x, y] : null; })()`);
         if (p && (rapido || String(p) === antes)) return p;
         antes = String(p);
@@ -97,7 +99,8 @@ describe('telas', { concurrency: true }, () => {
 test('um aparelho: rodízio de nomes, pontos, toque duplo e aviso ao encerrar', async () => {
   const a = await aparelho('', { config: { formacao: 'nomes', lista } });
   await a.tocar('#jogar'); await a.tocar('#modo-um'); await a.tocar('#comecar'); await a.tela('passar');
-  assert.match(await a.texto('#passar-texto'), /Entregue o aparelho para Ana\. Bia fica ao lado/);
+  assert.equal(await a.texto('#passar-quem'), 'Entregue o aparelho para Ana');
+  assert.match(await a.texto('#passar-texto'), /^Bia fica ao lado/);
   await a.tocar('#pronto'); await a.tela('jogo');
   const resposta = await a.texto('#resposta');
   await a.tocar('#acertou');
@@ -108,6 +111,9 @@ test('um aparelho: rodízio de nomes, pontos, toque duplo e aviso ao encerrar', 
   await a.tocar('#naopode');
   await a.ate(`${placar} === '1x1'`);
   await terminarRodada(a);
+  await a.ate("document.querySelector('.cortina')?.textContent.includes('Acabou a vez do Time Azul')", 'a cortina avisar o fim do turno');
+  assert.match(await a.texto('#resumo-doca'), /Time Amarelo\s+Bia dá as dicas\s+Revisamos, passar a vez/);
+  assert.deepEqual(await a.ver("[...document.querySelectorAll('#resumo-cartas li')].map((l) => l.querySelector('.res').dataset.res + ':' + !l.querySelector('.detalhe').hidden)"), ['acertou:false', 'naopode:true', 'pulou:false']); // só a falta já vem aberta
   await a.tocar('#encerrar');
   assert.match(await a.texto('#confirmar-texto'), /jogou uma rodada a mais/);
   await a.tocar('#confirmar-nao');
@@ -115,7 +121,7 @@ test('um aparelho: rodízio de nomes, pontos, toque duplo e aviso ao encerrar', 
   await a.tocar('#pronto', { rapido: true }); // segundo toque de um toque duplo
   await esperar(100);
   await a.tela('passar');
-  assert.match(await a.texto('#passar-quem'), /Bia vai dar as dicas/);
+  assert.match(await a.texto('#passar-quem'), /Entregue o aparelho para Bia/);
   await a.fechar();
 });
 
@@ -174,8 +180,21 @@ test('sala: cada aparelho vê o que deve, do convite ao ponto', async () => {
   await bia.tocar('#naopode');
   await Promise.all([dono.ate(`${placar} === '0x1'`), ana.ate(`${placar} === '0x1'`), bia.ate('saiu', 'a carta antiga sair na tela da Bia')]);
   await terminarRodada(dono);
-  await dono.tocar('#seguir');
-  await bia.ate("document.querySelector('#ranking-quem').textContent === 'Você vai dar as dicas'");
+  await ana.ate("document.querySelector('#doca').innerText.includes('Esperando Bia ou Kaio passar a vez')");
+  assert.equal(await ana.ver("document.querySelector('#pronto').hidden"), true);
+  await bia.ate("document.querySelector('#pronto').textContent === 'Revisamos, passar a vez'");
+  // Com pedido de troca sem resposta, ninguém passa a vez.
+  await bia.tocar('#historico-lista li:first-child .detalhe .placa');
+  await Promise.all([dono.ate("document.querySelector('#seguir').textContent === 'Ver pedido de troca'"), bia.ate("document.querySelector('#doca').innerText.includes('Esperando Kaio responder ao pedido de troca')")]);
+  await esperar(520);
+  await dono.tocar('#trocas .preta'); // recusar
+  await bia.ate("!document.querySelector('#pronto').hidden");
+  await bia.tocar('#pronto'); await dono.tela('passar'); // a próxima a dar as dicas passa a vez do próprio celular
+  await bia.ate("document.querySelector('#pronto').textContent === 'Começar a rodada'");
+  await bia.tocar('#pronto', { rapido: true }); // segundo toque de um toque duplo não começa a rodada
+  await esperar(550);
+  await Promise.all([dono.tela('passar'), ana.ate("document.querySelector('#doca').innerText.includes('Esperando Bia começar')")]);
+  assert.equal(await dono.texto('#passar-espera'), 'Esperando Bia começar');
   await bia.tocar('#pronto'); await bia.tela('dica');
   await bia.tocar('[data-dica=acertou]');
   await Promise.all([dono.ate(`${placar} === '0x2'`), ana.tela(await ana.ver("document.body.dataset.tela"))]);
@@ -204,6 +223,29 @@ test('tela pequena com letra a 200%: nada passa da largura em nenhuma tela ou ja
     assert.deepEqual(largas, []);
     await a.fechar();
   }
+});
+
+test('fim do turno no pior caso: nomes largos, palavra comprida, 48 cartas e letra a 200%', async () => {
+  const proibidas = ['paralelepípedo', 'desenvolvimento', 'responsabilidade', 'otorrinolaringologista', 'constitucionalmente'];
+  const cartas = Array.from({ length: 48 }, (_, i) => ({ resposta: i ? `Palavra ${i}` : 'Otorrinolaringologista', proibidas, res: ['naopode', 'acertou', 'pulou'][i % 3] }));
+  const times = ['W'.repeat(18), 'Os Maravilhosos WW'], rodada = (time) => ({ time, tempo: true, cartas });
+  const partida = { times, tempo: 60, meta: 20, temas: ['geral'], pular: false, permissao: true, rodizio: true, dicas: {}, ultima: [{}, {}], passando: false, rodadas: [rodada(0)] };
+  await Promise.all([false, true].map(async (grande) => {
+    const a = await aparelho('', { largura: 320, altura: 640, partida, config: { times, formacao: 'nomes', lista: [{ nome: 'W'.repeat(14), time: 1 }, { nome: 'Jo', time: 0 }] } });
+    await a.tela('inicio'); if (grande) await a.ver(GRANDE);
+    await a.tocar('#continuar'); await a.tela('resumo');
+    assert.equal(await a.ver(SOBRA), '');
+    assert.ok(await a.ver("(() => { const r = document.querySelector('#seguir').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })()"), 'o botão de seguir fica à vista sem rolar');
+    await a.tocar('#seguir'); await a.tela('passar');
+    assert.equal(await a.ver(SOBRA), '');
+    await a.fechar();
+  }));
+  const a = await aparelho('', { partida: { ...partida, rodadas: [{ ...rodada(0), cartas: Array(25).fill({ ...cartas[0], res: 'acertou' }) }, { ...rodada(1), cartas: [cartas[2]] }] } });
+  await a.tocar('#continuar'); await a.tela('resumo');
+  assert.match(await a.texto('#resumo-doca'), /A partida acabou\s+Ver resultado/);
+  assert.equal(await a.ver("document.querySelector('#encerrar').hidden"), true);
+  await a.tocar('#seguir'); await a.tela('fim');
+  await a.fechar();
 });
 
 test('letra a 200%: dá para jogar, e o relógio não cobre o placar', async () => {

@@ -185,6 +185,19 @@ test('histórico chega aos times e só o juiz pede troca de resultado', { timeou
   }
 });
 
+test('na revisão, só quem vai dar as próximas dicas passa a vez', { timeout: 5000 }, async () => {
+  await publicar('SG23', { fase: 'resumo', time: 0, numero: 4, segue: { n: null } });
+  const ana = await participar('SG23', 'ana', 'Ana', 1), caio = await participar('SG23', 'caio', 'Caio', 1), host = await ouvir('SG23', `chave=${CHAVE}`);
+  const seguir = (id) => pedir('SG23', 'comando', { id, tipo: 'seguir', numero: 4 });
+  assert.deepEqual([await seguir('ana'), await seguir('caio')], [403, 403]); // ninguém escolhido: só o aparelho principal
+  await publicar('SG23', { fase: 'resumo', time: 0, numero: 4, segue: { n: num('caio') } });
+  assert.deepEqual([await seguir('ana'), await seguir('caio')], [403, 204]);
+  assert.deepEqual(await host.ate((m) => m.tipo === 'seguir'), { tipo: 'seguir', time: 1, numero: 4, n: num('caio') });
+  await publicar('SG23', { fase: 'jogo', time: 0, numero: 4, segue: { n: num('caio') } });
+  assert.equal(await seguir('caio'), 403); // fora da revisão não vale
+  for (const c of [ana, caio, host]) c.fechar();
+});
+
 test('sorteio ao entrar equilibra os times, e só o aparelho principal sorteia de novo', { timeout: 5000 }, async () => {
   await publicar('VW23', { fase: 'espera', formacao: 'sorteio', principal: { nome: 'Edu', time: 0 } });
   const ids = ['ana', 'bia', 'caio', 'duda', 'eva'], times = (m) => ids.map((id) => m.pessoas.find((p) => p.n === num(id)).time);

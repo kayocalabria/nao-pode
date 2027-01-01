@@ -46,6 +46,15 @@ export function despedir(carta, res) {
     .finished.then(() => velha.remove(), () => {});
 }
 
+/** Avisa que o turno acabou: cobre a tela na cor do time e sai sozinha. Segura os toques de quem ainda marcava cartas. */
+export function cortina(tempo, nome, time) {
+  fecharCortina();
+  const c = el('div', { className: `cortina ${time ? 'amarelo' : 'azul'}`, ariaHidden: 'true' }, el('b', { textContent: tempo ? 'Tempo!' : 'Fim!' }), el('p', { textContent: `Acabou a vez do ${nome}` }));
+  document.body.append(c);
+  c.animate([{ transform: 'none' }, { transform: 'translateY(-100%)' }], { duration: calmo.matches ? 1 : 450, delay: 2000, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' }).finished.then(() => c.remove(), () => {});
+}
+export const fecharCortina = () => document.querySelector('.cortina')?.remove();
+
 export const icone = (id) => {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   s.setAttribute('aria-hidden', 'true');

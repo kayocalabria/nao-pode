@@ -67,6 +67,8 @@ export function pontosDaRodada(rodada, times) {
   const p = placar([rodada]);
   return [0, 1].filter((t) => p[t]).map((t) => `${times[t]}: +${p[t]}`).join(' · ') || 'Ninguém pontuou.';
 }
+/** Título da revisão. `tempo` false: terminaram a rodada pela pausa. */
+export const fimDaVez = ({ time, tempo }, times) => `${tempo ? 'Tempo! ' : ''}Acabou a vez do ${times[time]}`;
 /** Por que a partida ainda não acabou, ou '' quando acabou. */
 export function oQueFalta(rodadas, meta, times) {
   if (terminou(rodadas, meta)) return '';

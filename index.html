@@ -153,7 +153,10 @@
         <button class="placa clara" data-sala>Usar mais aparelhos</button>
         <button class="placa clara" data-ajustes>Mudar temas</button>
       </div>
-      <div class="rodape"><button class="placa preta" id="pronto">Estou pronto</button></div>
+      <div class="rodape">
+        <button class="placa verde" id="pronto">Começar a rodada</button>
+        <p class="espera-vez" id="passar-espera"></p>
+      </div>
     </section>
 
     <section id="jogo" class="tela do-time" hidden>
@@ -193,18 +196,18 @@
         <button class="mini" data-menu><svg><use href="#i-voltar"/></svg>Menu</button>
         <button class="mini" data-regras>Como jogar</button>
       </nav>
-      <header class="barra"><h1 tabindex="-1" id="resumo-titulo"></h1></header>
-      <div class="fechamento"><p id="resumo-rodada"></p><p id="resumo-pontos"></p></div>
-      <div class="par"><button class="mini" data-sala>Usar mais aparelhos</button><button class="mini" data-ajustes>Mudar temas</button></div>
+      <header class="fechamento"><p class="sobre" id="resumo-rodada"></p><h1 tabindex="-1" id="resumo-titulo"></h1><p id="resumo-pontos"></p></header>
       <div class="placar" data-placar></div>
-      <p id="resumo-falta" class="dica"></p>
       <ul id="trocas" class="trocas" aria-live="polite"></ul>
-      <p class="dica">Toque na palavra para ver as proibidas. Marcou errado? Toque no resultado para trocar.</p>
-      <ul id="resumo-cartas" class="painel historico"></ul>
-      <div class="rodape">
-        <button class="placa clara" id="encerrar">Encerrar partida</button>
-        <button class="placa verde" id="seguir"></button>
+      <div class="dica">
+        <h2>Confiram as palavras</h2>
+        <p>Toque na palavra para ver as proibidas. <b>Resultado errado?</b> Toque no botão ao lado dela até aparecer o certo.</p>
       </div>
+      <ul id="resumo-cartas" class="painel historico"></ul>
+      <p id="resumo-falta" class="dica"></p>
+      <div class="par"><button class="mini" data-sala>Usar mais aparelhos</button><button class="mini" data-ajustes>Mudar temas</button></div>
+      <button class="encerrar" id="encerrar">Encerrar partida</button>
+      <div class="doca" id="resumo-doca"><small></small><strong></strong><span></span><button id="seguir"></button><p class="espera-vez"></p></div>
     </section>
 
     <section id="fim" class="tela" hidden>
