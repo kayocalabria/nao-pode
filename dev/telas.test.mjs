@@ -205,6 +205,18 @@ const GRANDE = "document.documentElement.style.fontSize = '200%'; 1";
 /** O que passa da largura do celular na tela e na janela abertas. O celular alarga a página inteira para caber, então innerWidth não serve de medida. */
 const SOBRA = `[...document.querySelectorAll('.tela:not([hidden]), .tela:not([hidden]) *, dialog[open], dialog[open] *')].filter((e) => !e.closest('.so-leitor, svg') && e.getBoundingClientRect().width && e.getBoundingClientRect().right > 321).map((e) => e.tagName + '#' + e.id + '.' + e.className + ': ' + e.textContent.trim().slice(0, 30)).join('; ')`;
 
+test('sala: um pedido que nunca responde não trava a abertura', async () => {
+  const a = await aparelho();
+  await a.ver(`{ const pedir = fetch, prazo = AbortSignal.timeout.bind(AbortSignal); let n = 0; AbortSignal.timeout = () => prazo(300);
+    window.fetch = (u, o) => o?.method === 'PUT' && !n++ ? new Promise((_, erro) => o.signal?.addEventListener('abort', () => erro(o.signal.reason))) : pedir(u, o); 1 }`);
+  await a.tocar('#jogar'); await a.tocar('#modo-sala'); await a.tocar('#comecar');
+  await a.ate("document.querySelector('#eu').open");
+  await a.escrever('#eu-nome', 'Ana'); await a.tocar('[data-eu="0"]');
+  await a.tela('turma');
+  await a.ate("document.querySelector('[data-sala-titulo]').textContent === 'Chame a turma'", 'a sala abrir na segunda tentativa');
+  await a.fechar();
+});
+
 test('tela pequena com letra a 200%: nada passa da largura em nenhuma tela ou janela', async () => {
   for (const pagina of ['', 'entrar.html']) {
     const a = await aparelho(pagina, { largura: 320, altura: 640 });

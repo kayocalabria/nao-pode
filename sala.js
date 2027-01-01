@@ -7,6 +7,7 @@ const sortear = (n) => Array.from(crypto.getRandomValues(new Uint32Array(n)), (x
 /** situacao: 'fechada' | 'abrindo' | 'aberta' | 'sem-conexao' */
 export const sala = { codigo: null, chave: null, link: null, situacao: 'fechada', juizes: [null, null], pessoas: [], total: 0, desde: 0 }; // desde: quando pediu para abrir
 const ACORDAR = 90_000; // até aqui, a falta de resposta é o servidor acordando
+const limite = () => AbortSignal.timeout(20_000); // um pedido sem resposta (a rede trocou) travaria a sala para sempre
 let ligacoes, fonte, enviando = false, pendente = false, repetir;
 
 export function configurar(l) { ligacoes = l; }
@@ -45,7 +46,7 @@ export async function publicar() {
     const { codigo, chave } = sala;
     let espera = 60_000; // de minuto em minuto reenvia: mantém o servidor acordado e recria a sala se ele reiniciar
     try {
-      const r = await fetch(`${SERVIDOR}sala/${codigo}`, { method: 'PUT', headers: { 'x-chave': chave }, body: JSON.stringify(ligacoes.estado()) });
+      const r = await fetch(`${SERVIDOR}sala/${codigo}`, { method: 'PUT', headers: { 'x-chave': chave }, body: JSON.stringify(ligacoes.estado()), signal: limite() });
       if (codigo !== sala.codigo) continue;
       if (r.status === 409) { sala.codigo = sortear(4); pendente = true; fonte?.close(); fonte = null; continue; }
       if (!r.ok) throw new Error(r.status);
@@ -65,7 +66,7 @@ export async function publicar() {
 // A chave vai no cabeçalho e volta um passe que abre uma conexão só: assim ela não fica em registros de endereços.
 async function escutar() {
   const { codigo, chave } = sala;
-  const r = await fetch(`${SERVIDOR}sala/${codigo}/passe`, { method: 'POST', headers: { 'x-chave': chave }, body: '{}' });
+  const r = await fetch(`${SERVIDOR}sala/${codigo}/passe`, { method: 'POST', headers: { 'x-chave': chave }, body: '{}', signal: limite() });
   if (codigo !== sala.codigo) return;
   if (!r.ok) throw new Error(r.status);
   const { passe } = await r.json();
